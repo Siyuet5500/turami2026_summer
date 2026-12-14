@@ -36,7 +36,7 @@ h2{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px 16px}
 label{display:grid;gap:6px;font-size:13px;font-weight:600}
 label small{font-weight:400;color:var(--dim)}
-input[type=text],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--hot);outline-offset:1px;border-color:transparent}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600}
@@ -87,6 +87,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .gbox{width:min(400px,100%)}
 .gbox .w{font:700 clamp(36px,8vw,56px)/1 "Inter Tight",Pretendard,sans-serif;letter-spacing:-.05em;margin:0 0 6px}
 .gbox p{margin:0 0 22px;color:#9aa8a4;font-size:14px;line-height:1.6}
+.gbox .w{color:#f1f0ee}.gbox .w span{color:#8eb2ff}
+.gst[hidden]{display:none}
 .gbox form{display:grid;gap:12px}
 .gbox label{color:#9aa8a4}
 .gbox input{background:#141818;color:#f1f0ee;border-color:rgba(255,255,255,.16)}
@@ -99,7 +101,7 @@ body.locked header,body.locked nav.tabs,body.locked main,body.locked .save{visib
 </style>
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gT">
   <div class="gbox">
-    <p class="w" id="gT">TURAMI<br>Admin</p>
+    <p class="w" id="gT">TURAMI<br><span>Admin</span></p>
     <p id="gD">Tu It Loud 관리자 페이지예요. 권한이 있는 사람만 들어올 수 있어요.</p>
     <div class="gst" id="gS"><i></i><span>권한 확인 중…</span></div>
     <form id="gF" hidden novalidate>
