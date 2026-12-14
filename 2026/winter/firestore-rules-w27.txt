@@ -1,0 +1,33 @@
+// ===== 겨울공연 2026/winter용 규칙 (w27_*) =====
+// Firebase 콘솔 → Firestore Database → 규칙(Rules)에서, 기존 규칙은 그대로 두고
+// match /databases/{database}/documents { ... } 블록 "안쪽"에 아래 두 덩어리를 추가하세요.
+// (기존 규칙을 지우거나 덮어쓰지 마세요. 여름 사이트가 멈출 수 있어요.)
+
+    // 공연 정보·공지·지금 무대: 누구나 읽기, 로그인한 운영진만 쓰기
+    match /w27_site/{docId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // 방문자 곡 공유
+    match /w27_songs/{songId} {
+      allow read: if true;
+      // 누구나 새 곡 등록 가능 (필드·길이 검사, 공감은 1로 시작)
+      allow create: if request.resource.data.keys().hasOnly(['t','a','n','link','likes','ts'])
+        && request.resource.data.t is string && request.resource.data.t.size() > 0 && request.resource.data.t.size() <= 60
+        && request.resource.data.a is string && request.resource.data.a.size() > 0 && request.resource.data.a.size() <= 40
+        && request.resource.data.n is string && request.resource.data.n.size() <= 20
+        && request.resource.data.link is string && request.resource.data.link.size() <= 200
+        && request.resource.data.likes == 1
+        && request.resource.data.ts is number;
+      // 방문자는 공감 수만 +1/-1 가능, 운영진은 전부 수정 가능
+      allow update: if request.auth != null
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+            && (request.resource.data.likes == resource.data.likes + 1
+                || request.resource.data.likes == resource.data.likes - 1));
+      // 삭제는 운영진만
+      allow delete: if request.auth != null;
+    }
+// ===== 여기까지 =====
+// 참고: "로그인한 계정 = 운영진"으로 보는 규칙이에요. 여름 사이트처럼 Firebase Authentication에
+// 운영진 계정만 만들어 두는 전제예요. 일반 방문자용 계정을 만들 계획이 있다면 알려주세요.

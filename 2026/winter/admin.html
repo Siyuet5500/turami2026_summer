@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tu It Loud 관리자</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#f1f0ee;--ink:#000;--dim:#5d6c69;--line:rgba(0,0,0,.14);--hot:#8eb2ff;--card:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0b0d0d;--ink:#f1f0ee;--dim:#9aa8a4;--line:rgba(255,255,255,.16);--card:#141818;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0d0d;--ink:#f1f0ee;--dim:#9aa8a4;--line:rgba(255,255,255,.16);--card:#141818;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,"Inter Tight",system-ui,sans-serif;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="locked">
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;max-width:1040px;margin:0 auto;padding:28px 16px 18px}
+header h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.04em;font-weight:700}
+header p{margin:6px 0 0;color:var(--dim);font-size:14px}
+.st{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+.st i{width:8px;height:8px;border-radius:50%;background:#b8b8b8}
+.st.db i{background:#2fb36b}.st.local i{background:#e0a422}.st.err i{background:#d8443a}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs div{display:flex;gap:4px;max-width:1040px;margin:0 auto;padding:0 12px;overflow-x:auto}
+nav.tabs button{flex:none;min-height:48px;padding:0 14px;border:0;border-bottom:2px solid transparent;background:none;font-size:15px;font-weight:600;color:var(--dim);cursor:pointer}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+nav.tabs button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+main{max-width:1040px;margin:0 auto;padding:24px 16px}
+section[hidden]{display:none}
+h2{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+.lead{margin:0 0 20px;color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px 16px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600}
+label small{font-weight:400;color:var(--dim)}
+input[type=text],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--hot);outline-offset:1px;border-color:transparent}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600}
+.chk input{width:20px;height:20px;accent-color:#000}
+.rows{display:grid;gap:10px}
+.row{display:grid;gap:10px;align-items:end;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.row.v{grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) auto auto}
+.row.m{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.4fr) auto}
+.row.t{grid-template-columns:minmax(0,1fr) auto}
+.row.t textarea{grid-column:1/-1}
+.ops{display:flex;gap:4px}
+.ib{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;font-size:15px}
+.ib:hover,.ib:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.ib:disabled{opacity:.3;cursor:default;background:none;color:inherit}
+.add{justify-self:start;min-height:44px;padding:0 16px;border:1px dashed var(--ink);border-radius:8px;background:none;font-weight:600;cursor:pointer}
+.add:hover,.add:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.add:disabled{opacity:.35;cursor:default;background:none;color:inherit}
+.prev{margin-top:20px;padding:12px 14px;border-radius:10px;background:#f1f0ee;color:#000;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:13px;max-width:560px}
+.fixed{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--dim);font-size:14px}
+.songs{display:grid;gap:6px}
+.sbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}.sbar input{flex:1;min-width:200px}
+.seg{display:inline-flex;padding:3px;border-radius:999px;border:1px solid var(--line)}.seg button{min-height:38px;padding:0 14px;border:0;border-radius:999px;background:none;font-weight:600;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.song .who{font-size:13px;color:var(--dim)}.song .tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:999px;border:1px solid var(--line)}
+.mini{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600;cursor:pointer}.mini:hover,.mini:focus-visible{background:var(--ink);color:var(--bg);outline:none}.mini.danger:hover{background:#c8372c;border-color:#c8372c;color:#fff}
+.song{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.song b{flex:1;font-weight:600}.song b em{font-style:normal;font-weight:400;color:var(--dim);margin-left:8px}
+.song.off b{opacity:.4;text-decoration:line-through}
+.live{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.lb{min-height:72px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;font-weight:700;font-size:17px;display:grid;gap:4px}
+.lb small{font-weight:500;font-size:12px;color:var(--dim)}
+.lb[aria-pressed=true]{background:#000;color:#fff;border-color:#000}.lb[aria-pressed=true] small{color:rgba(255,255,255,.7)}
+.lb.red[aria-pressed=true]{background:#ff4b3e;border-color:#ff4b3e}
+.lb:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.note{margin-top:18px;padding:12px 14px;border-left:3px solid var(--hot);background:var(--card);font-size:13px;color:var(--dim)}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:10;border-top:1px solid var(--line);background:var(--bg)}
+.save div{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;max-width:1040px;margin:0 auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.save p{flex:1;margin:0;font-size:14px;color:var(--dim)}
+.save p.dirty{color:var(--ink);font-weight:600}
+.btn{min-height:46px;padding:0 18px;border:1px solid var(--ink);border-radius:8px;background:none;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.pri{background:var(--hot);border-color:var(--hot);color:#000}
+.btn:hover,.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default;outline:none}
+@media (max-width:640px){.row.v,.row.m{grid-template-columns:1fr}.ops{justify-content:end}}
+</style>
+<style>
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:#0b0d0d;color:#f1f0ee}
+.gate[hidden]{display:none}
+.gbox{width:min(400px,100%)}
+.gbox .w{font:700 clamp(36px,8vw,56px)/1 "Inter Tight",Pretendard,sans-serif;letter-spacing:-.05em;margin:0 0 6px}
+.gbox p{margin:0 0 22px;color:#9aa8a4;font-size:14px;line-height:1.6}
+.gbox form{display:grid;gap:12px}
+.gbox label{color:#9aa8a4}
+.gbox input{background:#141818;color:#f1f0ee;border-color:rgba(255,255,255,.16)}
+.gbox .btn{justify-content:center;width:100%}
+.gst{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#f1f0ee}
+.gst i{width:8px;height:8px;border-radius:50%;background:#8eb2ff;animation:gp 1s infinite alternate}
+@keyframes gp{to{opacity:.25}}
+.gerr{color:#ffb4a8!important}
+body.locked header,body.locked nav.tabs,body.locked main,body.locked .save{visibility:hidden}
+</style>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="gbox">
+    <p class="w" id="gT">TURAMI<br>Admin</p>
+    <p id="gD">Tu It Loud 관리자 페이지예요. 권한이 있는 사람만 들어올 수 있어요.</p>
+    <div class="gst" id="gS"><i></i><span>권한 확인 중…</span></div>
+    <form id="gF" hidden novalidate>
+      <label id="gIdL">아이디<input type="text" id="gId" autocomplete="username" required></label>
+      <label>비밀번호<input type="password" id="gPw" autocomplete="current-password" required></label>
+      <button class="btn pri" type="submit">로그인</button>
+      <p id="gM" role="status" style="margin:0;font-size:13px"></p>
+    </form>
+  </div>
+</div>
+<header>
+  <div><h1>Tu It Loud 관리자</h1><p>뚜라미 2027 겨울공연 · 저장하면 사이트에 바로 반영돼요</p></div>
+  <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="st"><i></i><span id="stT">연결 확인 중…</span></span><small id="who" style="color:var(--dim)"></small><button type="button" class="mini" id="logout" hidden>로그아웃</button></span>
+</header>
+<nav class="tabs" aria-label="관리 항목"><div role="tablist" id="tabs"></div></nav>
+<main id="main">
+  <section data-tab="show">
+    <h2>공연 정보</h2><p class="lead">카운트다운, 공연 정보 섹션, 하단 예매 바에 쓰여요.</p>
+    <div class="grid">
+      <label>공연 날짜<input type="date" id="fDate"></label>
+      <label>시작 시간<input type="time" id="fStart"></label>
+      <label>입장 시간 <small>비워두면 "추후 공지"로 표시</small><input type="time" id="fDoors"></label>
+      <label>좌석 안내<input type="text" id="fSeat" placeholder="자유석"></label>
+      <label>예매가 (원)<input type="number" id="fAdv" min="0" step="500" inputmode="numeric"></label>
+      <label>현장가 (원)<input type="number" id="fDoor" min="0" step="500" inputmode="numeric"></label>
+      <label style="grid-column:1/-1">사전예매 링크 <small>https:// 로 시작. 비워두면 "Advance tickets soon"으로 표시</small><input type="url" id="fPre" placeholder="https://"></label>
+    </div>
+  </section>
+  <section data-tab="live" hidden>
+    <h2>공연 당일 · 지금 무대</h2><p class="lead">공연 중에 지금 무대에 선 팀을 누르면, 사이트 상단과 라인업에 바로 떠요. <b>누르는 즉시 반영돼요</b>(아래 저장 버튼과 상관없어요). 팀 목록은 셋리스트 탭에서 저장한 내용을 써요.</p>
+    <div class="live" id="lRows"></div>
+    <p class="note" id="lNow">지금 상태: 표시 안 함</p>
+  </section>
+  <section data-tab="notice" hidden>
+    <h2>공지 배너</h2><p class="lead">사이트 상단, 메뉴 아래에 작은 배너로 떠요. 방문자가 닫을 수 있어요.</p>
+    <label class="chk"><input type="checkbox" id="nOn"> 배너 보이기</label>
+    <div class="grid" style="margin-top:10px">
+      <label style="grid-column:1/-1">문구<input type="text" id="nText" maxlength="140" placeholder="예) Advance tickets open Mon 5 Jan, 8 pm"></label>
+      <label style="grid-column:1/-1">링크 <small>선택. https:// 로 시작하면 문구 전체가 링크가 돼요</small><input type="url" id="nLink" placeholder="https://"></label>
+    </div>
+    <div class="prev" id="nPrev" aria-live="polite"></div>
+  </section>
+  <section data-tab="videos" hidden>
+    <h2>스크린 영상</h2><p class="lead">공연장 3D에서 무대 스크린 안으로 들어가면 순서대로 나오는 영상이에요. 위에서부터 차례로 나오고, 마지막은 이번 공연 TU IT LOUD 타이틀로 고정이에요. 영상은 최대 5개까지 넣을 수 있어요.</p>
+    <div class="rows" id="vRows"></div>
+    <button type="button" class="add" id="vAdd" style="margin-top:12px">+ 영상 추가</button>
+    <div class="fixed" id="vLast" style="margin-top:12px">마지막 · TU IT LOUD 타이틀 (고정, 이번 공연)</div>
+    <p class="note">파일은 사이트에 함께 올라간 것만 고를 수 있어요(지금은 예시 영상 3개). 새 영상은 파일을 보내주시면 올려 드릴게요. 실제 사이트에서는 https:// 주소도 쓸 수 있어요.</p>
+  </section>
+  <section data-tab="setlist" hidden>
+    <h2>셋리스트</h2><p class="lead">공연 순서대로 팀을 넣으세요. 곡은 한 줄에 하나씩 써요. 비어 있으면 사이트에 "추후 공개"로 떠요.</p>
+    <div class="rows" id="tRows"></div>
+    <button type="button" class="add" id="tAdd" style="margin-top:12px">+ 팀 추가</button>
+  </section>
+  <section data-tab="members" hidden>
+    <h2>멤버</h2><p class="lead">팀 이름을 셋리스트와 똑같이 적으면 그 팀 아래에 멤버가 같이 표시돼요. "한마디"를 적은 멤버는 라인업 아래 "공연진의 한마디"에 카드로 떠요.</p>
+    <div class="rows" id="mRows"></div>
+    <button type="button" class="add" id="mAdd" style="margin-top:12px">+ 멤버 추가</button>
+  </section>
+  <section data-tab="songs" hidden>
+    <h2>곡 공유 관리</h2><p class="lead">"Play it loud"에 올라온 곡을 숨기거나 삭제해요. <b>숨기기</b>는 언제든 다시 보이게 할 수 있고, <b>삭제</b>한 곡은 사이트에서 사라지고 아래 "삭제됨"에만 남아요. 저장을 눌러야 반영돼요.</p>
+    <div class="sbar"><input type="search" id="sQ" placeholder="곡, 아티스트, 닉네임 검색" aria-label="곡 검색"><div class="seg" role="group" aria-label="보기"><button type="button" data-f="all" aria-pressed="true">전체</button><button type="button" data-f="hidden" aria-pressed="false">숨김</button><button type="button" data-f="removed" aria-pressed="false">삭제됨</button></div></div>
+    <div class="songs" id="sRows"></div>
+    <button type="button" class="add" id="sMore" hidden style="margin-top:10px">더 보기</button>
+    <h2 style="margin-top:36px">1인 등록 제한</h2><p class="lead">지금은 꺼져 있어요(0). 도배가 생기면 숫자를 넣으세요. 예를 들어 3이면 한 사람이 3곡까지 공유할 수 있어요. 이미 있는 곡을 다시 올리는 건(공감으로 처리돼서) 개수에 안 들어가요. <b>브라우저 기준</b>이라 시크릿 창이나 다른 기기로는 피할 수 있어요.</p>
+    <label style="max-width:240px">한 사람당 최대 곡 수 <small>0 = 제한 없음</small><input type="number" id="sLimit" min="0" max="50" step="1" inputmode="numeric"></label>
+    <h2 style="margin-top:36px">금칙어</h2><p class="lead">기본 금칙어(욕설·성적인 말)와 링크·연락처는 이미 걸러져요. 더 막고 싶은 단어를 한 줄에 하나씩 적으세요. 이 단어가 들어간 곡은 등록이 막히고, 이미 올라온 곡도 사이트에서 안 보여요.</p>
+    <textarea id="bWords" placeholder="예) 광고문구"></textarea>
+    <p class="note" id="sNote">지금 목록에는 예시 곡과 <b>이 브라우저에서 올린 곡</b>만 보여요. 이 시안에서는 방문자가 올린 곡이 각자 브라우저에만 저장되기 때문이에요. 실제 사이트에서 서버를 연결하면 모든 방문자의 곡이 여기에 떠요.</p>
+  </section>
+</main>
+<div class="save"><div>
+  <p id="msg">저장된 내용과 같아요.</p>
+  <button type="button" class="btn" id="reset">기본값으로</button>
+  <a class="btn" href="index.html" id="view">사이트 보기</a>
+  <button type="button" class="btn pri" id="saveB" disabled>저장</button>
+</div></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KEY = "til.admin.v1";
+const FILES = [["video/summer.mp4", "summer.mp4 (예시)"], ["video/spring.mp4", "spring.mp4 (예시)"]];
+const DEF = {show:{date:"2027-01-23", start:"18:00", doors:"17:30", seating:"Free seating", advance:5000, door:6000, presale:""},
+  notice:{on:false, text:"", link:""},
+  videos:[{title:"Intro", kind:"AI", src:"", sample:false}, {title:"Spring · SPECTURAMI", kind:"Live", src:"video/spring.mp4", sample:true}, {title:"Summer · CLUSTAR", kind:"Live", src:"video/summer.mp4", sample:true}],
+  setlist:[], members:[], hidden:[], removed:[], banned:[], songLimit:0};
+const SONGS = [["s1","NO PAIN","Silica Gel"],["s2","Last Nite","The Strokes"],["s3","TOMBOY","HYUKOH"],["s4","난춘","SE SO NEON"],["s5","Everything","The Black Skirts"],["s6","Creep","Radiohead"],["s7","Square","Yerin Baek"],["s8","Mr. Brightside","The Killers"],["s9","Lover, You Should've Come Over","Jeff Buckley"]];
+const PARTS = ["Vocal", "Guitar", "Bass", "Drums", "Keys", "Other"];
+const TABS = [["show", "공연 정보"], ["live", "공연 당일"], ["notice", "공지"], ["videos", "영상"], ["setlist", "셋리스트"], ["members", "멤버"], ["songs", "곡 관리"]];
+const clone = o => JSON.parse(JSON.stringify(o));
+const merge = c => ({...clone(DEF), ...(c || {}), hidden:Array.isArray(c && c.hidden) ? c.hidden : [], removed:Array.isArray(c && c.removed) ? c.removed : [], banned:Array.isArray(c && c.banned) ? c.banned : [], show:{...DEF.show, ...(c && c.show || {})}, notice:{...DEF.notice, ...(c && c.notice || {})}, videos:Array.isArray(c && c.videos) ? c.videos : clone(DEF.videos)});
+let C = merge(null), saved = JSON.stringify(C), db = null, busy = false;
+
+/* tabs */
+$("#tabs").innerHTML = TABS.map(([k, t], i) => `<button type="button" role="tab" id="tb-${k}" aria-selected="${i === 0}" data-k="${k}">${t}</button>`).join("");
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-selected", x === b)); document.querySelectorAll("main section").forEach(s => s.hidden = s.dataset.tab !== b.dataset.k); });
+
+/* form <-> state */
+const F = {fDate:["show","date"], fStart:["show","start"], fDoors:["show","doors"], fSeat:["show","seating"], fAdv:["show","advance"], fDoor:["show","door"], fPre:["show","presale"], nText:["notice","text"], nLink:["notice","link"]};
+function fill() {
+  Object.entries(F).forEach(([id, [a, b]]) => { $("#" + id).value = C[a][b] ?? ""; });
+  $("#nOn").checked = !!C.notice.on;
+  drawVideos(); drawTeams(); drawMembers(); drawSongs(); preview(); dirty();
+}
+Object.entries(F).forEach(([id, [a, b]]) => $("#" + id).addEventListener("input", e => { const v = e.target.value; C[a][b] = e.target.type === "number" ? (v === "" ? 0 : Math.max(0, Math.round(+v))) : v; preview(); dirty(); }));
+$("#nOn").addEventListener("change", e => { C.notice.on = e.target.checked; preview(); dirty(); });
+function preview() { const t = C.notice.text.trim(); $("#nPrev").textContent = t ? `미리보기: ${t}${C.notice.on ? "" : " (지금은 꺼져 있음)"}` : "문구를 쓰면 여기에 미리보기가 떠요."; }
+
+const ops = (i, n) => `<div class="ops"><button type="button" class="ib" data-op="up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="위로">↑</button><button type="button" class="ib" data-op="down" data-i="${i}" ${i === n - 1 ? "disabled" : ""} aria-label="아래로">↓</button><button type="button" class="ib" data-op="del" data-i="${i}" aria-label="삭제">✕</button></div>`;
+function listOps(list, redraw) { return e => { const b = e.target.closest("[data-op]"); if (!b) return; const i = +b.dataset.i;
+  if (b.dataset.op === "del") list().splice(i, 1); else { const j = b.dataset.op === "up" ? i - 1 : i + 1; const L = list(); [L[i], L[j]] = [L[j], L[i]]; }
+  redraw(); dirty(); }; }
+
+function drawVideos() {
+  $("#vRows").innerHTML = C.videos.map((v, i) => { const known = FILES.some(f => f[0] === v.src);
+    return `<div class="row v"><label>${String(i + 1).padStart(2, "0")} · 제목<input type="text" data-f="title" data-i="${i}" value="${esc(v.title)}" maxlength="60"></label>
+      <label>파일<select data-f="src" data-i="${i}">${FILES.map(f => `<option value="${esc(f[0])}" ${f[0] === v.src ? "selected" : ""}>${esc(f[1])}</option>`).join("")}${!known && v.src ? `<option value="${esc(v.src)}" selected>${esc(v.src)}</option>` : ""}<option value="" ${!v.src ? "selected" : ""}>파일 없음 (준비 중으로 표시)</option></select></label>
+      <label>종류<select data-f="kind" data-i="${i}"><option value="Live" ${v.kind !== "AI" ? "selected" : ""}>공연 영상</option><option value="AI" ${v.kind === "AI" ? "selected" : ""}>AI 영상</option></select></label>
+      <label class="chk"><input type="checkbox" data-f="sample" data-i="${i}" ${v.sample ? "checked" : ""}> 예시</label>${ops(i, C.videos.length)}</div>`; }).join("");
+  $("#vAdd").disabled = C.videos.length >= 5;
+}
+$("#vRows").addEventListener("input", e => { const el = e.target, i = +el.dataset.i; if (!el.dataset.f) return; C.videos[i][el.dataset.f] = el.type === "checkbox" ? el.checked : el.value; dirty(); });
+$("#vRows").addEventListener("click", listOps(() => C.videos, drawVideos));
+$("#vAdd").addEventListener("click", () => { if (C.videos.length < 5) { C.videos.push({title:"", kind:"Live", src:"", sample:false}); drawVideos(); dirty(); $("#vRows .row:last-child input").focus(); } });
+
+function drawTeams() {
+  $("#tRows").innerHTML = C.setlist.map((t, i) => `<div class="row t"><label>${String(i + 1).padStart(2, "0")} · 팀 이름<input type="text" data-f="team" data-i="${i}" value="${esc(t.team)}" maxlength="40"></label>${ops(i, C.setlist.length)}
+    <label style="grid-column:1/-1">팀 소개 <small>한두 문장, 선택</small><input type="text" data-f="intro" data-i="${i}" value="${esc(t.intro || "")}" maxlength="120"></label>
+    <label>곡 <small>한 줄에 한 곡</small><textarea data-f="songs" data-i="${i}">${esc((t.songs || []).join("\n"))}</textarea></label></div>`).join("") || `<p class="fixed">아직 팀이 없어요.</p>`;
+}
+$("#tRows").addEventListener("input", e => { const el = e.target, i = +el.dataset.i; if (!el.dataset.f) return; C.setlist[i][el.dataset.f] = el.dataset.f === "songs" ? el.value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 12) : el.value; dirty(); });
+$("#tRows").addEventListener("click", listOps(() => C.setlist, drawTeams));
+$("#tAdd").addEventListener("click", () => { C.setlist.push({team:"", intro:"", songs:[]}); drawTeams(); dirty(); $("#tRows .row:last-child input").focus(); });
+
+function drawMembers() {
+  $("#mRows").innerHTML = C.members.map((m, i) => `<div class="row m"><label>이름<input type="text" data-f="name" data-i="${i}" value="${esc(m.name)}" maxlength="30"></label>
+    <label>파트<select data-f="part" data-i="${i}"><option value="">—</option>${PARTS.map(p => `<option ${p === m.part ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+    <label>팀<input type="text" data-f="team" data-i="${i}" value="${esc(m.team)}" maxlength="40" list="teamList"></label>${ops(i, C.members.length)}
+    <label style="grid-column:1/-1">한마디 <small>공연을 앞둔 한마디, 선택 · 80자</small><input type="text" data-f="quote" data-i="${i}" value="${esc(m.quote || "")}" maxlength="80"></label></div>`).join("") || `<p class="fixed">아직 멤버가 없어요.</p>`;
+  let dl = $("#teamList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "teamList"; document.body.append(dl); }
+  dl.innerHTML = C.setlist.filter(t => t.team).map(t => `<option value="${esc(t.team)}">`).join("");
+}
+$("#mRows").addEventListener("input", e => { const el = e.target, i = +el.dataset.i; if (!el.dataset.f) return; C.members[i][el.dataset.f] = el.value; dirty(); });
+$("#mRows").addEventListener("click", listOps(() => C.members, drawMembers));
+$("#mAdd").addEventListener("click", () => { C.members.push({name:"", part:"", team:"", quote:""}); drawMembers(); dirty(); $("#mRows .row:last-child input").focus(); });
+
+/* songs: the samples plus what this browser has pinned (the live site will list every visitor's) */
+let sFilter = "all", sShown = 30;
+const localSongs = () => { if (sRemote) return sRemote.map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", x.likes || 0]); try { const m = JSON.parse(localStorage.getItem("til.songs.v1")); return Array.isArray(m) ? m.filter(x => x && x.id).map(x => [x.id, x.t, x.a, x.n || "익명", "visitor"]) : []; } catch (e) { return []; } };
+function drawSongs() {
+  const h = new Set(C.hidden), rm = new Set(C.removed), q = ($("#sQ").value || "").trim().toLowerCase();
+  let L = ONSITE ? localSongs() : [...SONGS.map(x => [...x, "", "sample"]), ...localSongs()];
+  if (ONSITE) $("#sNote").textContent = "방문자가 공유한 모든 곡이에요(공감 많은 순). 숨기거나 삭제한 뒤 저장을 누르면 사이트에 바로 반영돼요.";
+  L = L.filter(([id]) => sFilter === "hidden" ? h.has(id) && !rm.has(id) : sFilter === "removed" ? rm.has(id) : !rm.has(id));
+  if (q) L = L.filter(([, t, a, n]) => (t + " " + a + " " + n).toLowerCase().includes(q));
+  $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k]) => { const hid = h.has(id), del = rm.has(id);
+    return `<div class="song ${hid || del ? "off" : ""}" data-id="${esc(id)}"><b>${esc(t)}<em>${esc(a)}</em></b>${n ? `<span class="who">@${esc(n)}</span>` : ""}<span class="tag">${k === "sample" ? "예시" : "방문자"}</span>
+      ${del ? `<button type="button" class="mini" data-act="restore">되돌리기</button>` : `<button type="button" class="mini" data-act="${hid ? "show" : "hide"}">${hid ? "보이기" : "숨기기"}</button><button type="button" class="mini danger" data-act="del">삭제</button>`}</div>`; }).join("") || `<p class="fixed">해당하는 곡이 없어요.</p>`;
+  $("#sMore").hidden = L.length <= sShown;
+  $("#bWords").value = (C.banned || []).join("\n"); $("#sLimit").value = C.songLimit || 0;
+}
+$("#sRows").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (!b) return; const id = b.closest(".song").dataset.id, h = new Set(C.hidden), rm = new Set(C.removed), act = b.dataset.act;
+  if (act === "hide") h.add(id); if (act === "show") h.delete(id); if (act === "del") { rm.add(id); h.delete(id); } if (act === "restore") rm.delete(id);
+  C.hidden = [...h]; C.removed = [...rm]; drawSongs(); dirty(); });
+$("#sQ").addEventListener("input", () => { sShown = 30; drawSongs(); });
+document.querySelectorAll(".sbar .seg button").forEach(b => b.addEventListener("click", () => { sFilter = b.dataset.f; document.querySelectorAll(".sbar .seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); sShown = 30; drawSongs(); }));
+$("#sMore").addEventListener("click", () => { sShown += 30; drawSongs(); });
+$("#sLimit").addEventListener("input", e => { C.songLimit = Math.max(0, Math.min(50, Math.round(+e.target.value || 0))); dirty(); });
+$("#bWords").addEventListener("input", e => { C.banned = e.target.value.split("\n").map(x => x.trim()).filter(Boolean).slice(0, 200); dirty(); });
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.k === "members") drawMembers(); }));
+
+/* live: written at once, to its own record, so it never overwrites unsaved settings */
+const LKEY = "til.live.v1"; let L = {state:"off", i:0};
+try { const l = JSON.parse(localStorage.getItem(LKEY)); if (l) L = {...L, ...l}; } catch (e) {}
+const savedTeams = () => { try { return merge(JSON.parse(saved)).setlist.filter(t => t.team || (t.songs || []).length); } catch (e) { return []; } };
+function drawLive() {
+  const T2 = savedTeams(), opts = [["off", 0, "표시 안 함", "배너를 숨겨요"], ["pre", 0, "입장 중", "곧 공연이 시작돼요"]];
+  T2.forEach((t, i) => opts.push(["on", i, `${String(i + 1).padStart(2, "0")} · ${t.team || "팀 " + (i + 1)}`, "지금 무대"]));
+  if (T2.length) T2.slice(0, -1).forEach((t, i) => opts.push(["break", i, `쉬는 시간`, `${t.team || "팀 " + (i + 1)} 다음`]));
+  opts.push(["end", 0, "공연 종료", "고마워요 메시지"]);
+  $("#lRows").innerHTML = opts.map(([st, i, a, b]) => `<button type="button" class="lb ${st === "on" ? "red" : ""}" data-st="${st}" data-i="${i}" aria-pressed="${L.state === st && (st !== "on" && st !== "break" || +L.i === i)}">${esc(a)}<small>${esc(b)}</small></button>`).join("") + (T2.length ? "" : `<p class="fixed" style="grid-column:1/-1">셋리스트 탭에서 팀을 넣고 저장하면 팀 버튼이 생겨요.</p>`);
+  const cur = opts.find(o => o[0] === L.state && (L.state !== "on" && L.state !== "break" || o[1] === +L.i));
+  $("#lNow").textContent = "지금 상태: " + (cur ? cur[2] + (L.state === "break" ? " (" + cur[3] + ")" : "") : "표시 안 함");
+}
+$("#lRows").addEventListener("click", async e => { const b = e.target.closest(".lb"); if (!b) return;
+  const nl = {state:b.dataset.st, i:+b.dataset.i, at:Date.now()}; const prev = L; L = nl; drawLive();
+  try { if (db) await db.doc("site/live").set(nl); try { localStorage.setItem(LKEY, JSON.stringify(nl)); } catch (er) { if (!db) throw er; } }
+  catch (er) { L = prev; drawLive(); $("#lNow").textContent = "반영하지 못했어요. 편집 권한이 있는지 확인해 주세요."; } });
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.k === "live") drawLive(); }));
+
+/* save */
+function clean(c) { const o = clone(c);
+  o.videos = o.videos.filter(v => String(v.title || "").trim()).map(v => ({title:v.title.trim(), kind:v.kind === "AI" ? "AI" : "Live", src:v.src || "", sample:!!v.sample}));
+  o.setlist = o.setlist.filter(t => String(t.team || "").trim() || (t.songs || []).length).map(t => ({team:String(t.team || "").trim(), intro:String(t.intro || "").trim(), songs:t.songs || []}));
+  o.members = o.members.filter(m => String(m.name || "").trim()).map(m => ({name:m.name.trim(), part:m.part || "", team:String(m.team || "").trim(), quote:String(m.quote || "").trim()}));
+  o.notice.text = String(o.notice.text || "").trim(); return o; }
+function check(c) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.show.date)) return "공연 날짜를 넣어 주세요.";
+  if (!/^\d{2}:\d{2}$/.test(c.show.start)) return "시작 시간을 넣어 주세요.";
+  if (c.show.presale && !/^https:\/\/\S+$/.test(c.show.presale)) return "사전예매 링크는 https:// 로 시작해야 해요.";
+  if (c.notice.link && !/^https:\/\/\S+$/.test(c.notice.link)) return "공지 링크는 https:// 로 시작해야 해요.";
+  if (c.notice.on && !c.notice.text) return "배너를 켜려면 문구가 필요해요.";
+  return ""; }
+function dirty() { const d = JSON.stringify(clean(C)) !== saved; $("#saveB").disabled = !d || busy; const m = $("#msg"); m.classList.toggle("dirty", d); if (!busy) m.textContent = d ? "저장하지 않은 변경사항이 있어요." : "저장된 내용과 같아요."; }
+$("#saveB").addEventListener("click", async () => {
+  const o = clean(C), err = check(o); if (err) { $("#msg").textContent = err; return; }
+  busy = true; $("#saveB").disabled = true; $("#msg").textContent = "저장 중…";
+  try {
+    if (db) await db.doc("site/config").set(o);
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { if (!db) throw e; }
+    saved = JSON.stringify(o); C = merge(o); busy = false; fill(); drawLive();
+    $("#msg").textContent = db ? "저장했어요. 사이트를 연 모든 사람에게 바로 반영돼요." : "저장했어요. 이 브라우저에서 연 사이트에 바로 반영돼요.";
+  } catch (e) { busy = false; dirty(); $("#msg").textContent = db ? "저장하지 못했어요. 이 아티팩트의 편집 권한(소유자·편집자)이 있는지 확인해 주세요." : "저장하지 못했어요. 브라우저 저장소를 쓸 수 없어요."; setSt("err", "저장 실패"); }
+});
+$("#reset").addEventListener("click", () => { C = merge(null); fill(); $("#msg").textContent = "기본값을 불러왔어요. 저장을 눌러야 반영돼요."; });
+addEventListener("beforeunload", e => { if (!$("#saveB").disabled) { e.preventDefault(); e.returnValue = ""; } });
+
+/* access.
+   - inside claude.ai: the platform says who is looking; only the owner and editors get in.
+   - on www.turami.co.kr: Firebase sign-in with the club's admin e-mail and password (same accounts as the
+     summer site). Firestore rules then allow writes only to signed-in accounts, so the lock is real. */
+const ONSITE = !window.claude && location.protocol === "https:";
+const FB_CFG = {apiKey:"AIzaSyCv7sHltUys91fb1lQeFYRqP9w2FriCUiY", authDomain:"turami2026-summer.firebaseapp.com", projectId:"turami2026-summer", storageBucket:"turami2026-summer.firebasestorage.app", messagingSenderId:"931198123638", appId:"1:931198123638:web:3d59430b2acea3fc976957"};
+let sRemote = null;
+const unlock = () => { $("#gate").hidden = true; document.body.classList.remove("locked"); };
+const lock = () => { $("#gate").hidden = false; document.body.classList.add("locked"); };
+const gateMsg = (t, err) => { $("#gS").innerHTML = ""; const sp = document.createElement("span"); sp.textContent = t; if (err) sp.className = "gerr"; $("#gS").append(sp); };
+function setSt(k, t) { $("#st").className = "st " + k; $("#stT").textContent = t; }
+const applyRemote = async () => {
+  const timer = setTimeout(() => setSt("err", "저장소 응답 없음"), 10000);
+  try { const sn = await db.doc("site/config").get(); clearTimeout(timer);
+    if (sn.exists && $("#saveB").disabled) { C = merge(sn.data()); saved = JSON.stringify(clean(C)); fill(); }
+    const ls = await db.doc("site/live").get(); if (ls.exists) { L = {state:"off", i:0, ...ls.data()}; drawLive(); }
+    setSt("db", ONSITE ? "Firebase에 연결됨" : "공유 저장소에 연결됨");
+  } catch (e) { clearTimeout(timer); setSt("err", "불러오지 못했어요"); }
+};
+try { const l = JSON.parse(localStorage.getItem(KEY)); if (l && !ONSITE) { C = merge(l); saved = JSON.stringify(clean(C)); } } catch (e) {}
+setSt("local", ONSITE ? "로그인 확인 중" : "이 브라우저에만 저장 (미리보기)"); fill();
+(async () => {
+  if (ONSITE) {
+    $("#gD").textContent = "운영진 계정(이메일·비밀번호)으로 로그인하세요."; $("#gS").hidden = true; $("#gF").hidden = false;
+    $("#gIdL").firstChild.textContent = "이메일";
+    let A, F, auth;
+    try { const V = "https://www.gstatic.com/firebasejs/10.12.0/";
+      const [{initializeApp}, A0, F0] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
+      A = A0; F = F0; const app = initializeApp(FB_CFG, "w27admin"); auth = A.getAuth(app); const fdb = F.getFirestore(app);
+      const ref = path => { const [c, d] = path.split("/"); return F.doc(fdb, c === "site" ? "w27_site" : c, d); };
+      db = {doc:path => ({get:async () => { const x = await F.getDoc(ref(path)); return {exists:x.exists(), data:() => x.data()}; }, set:v => F.setDoc(ref(path), v)})};
+      window.__loadSongs = async () => { const qs = await F.getDocs(F.query(F.collection(fdb, "w27_songs"), F.orderBy("likes", "desc"))); sRemote = qs.docs.map(d => ({id:d.id, ...d.data()})); drawSongs(); };
+    } catch (e) { gateMsg("Firebase에 연결하지 못했어요.", true); $("#gS").hidden = false; return; }
+    $("#gF").addEventListener("submit", async e => { e.preventDefault(); const m = $("#gM"); m.className = ""; m.textContent = "로그인 중…";
+      try { await A.signInWithEmailAndPassword(auth, $("#gId").value.trim(), $("#gPw").value); $("#gPw").value = ""; m.textContent = ""; }
+      catch (er) { m.textContent = "이메일 또는 비밀번호가 맞지 않아요."; m.className = "gerr"; } });
+    $("#logout").addEventListener("click", () => A.signOut(auth));
+    A.onAuthStateChanged(auth, user => {
+      if (user) { unlock(); $("#logout").hidden = false; $("#who").textContent = user.email || ""; applyRemote(); window.__loadSongs().catch(() => {}); }
+      else { lock(); $("#logout").hidden = true; $("#who").textContent = ""; setSt("local", "로그인 필요"); $("#gId").focus(); }
+    });
+    return;
+  }
+  if (window.claude && typeof claude.use === "function") {
+    let u = null; try { u = await claude.use("user"); } catch (e) {}
+    if (!u) { gateMsg("claude.ai에 로그인한 상태에서 열어 주세요.", true); return; }
+    const [own, ed] = await Promise.all([u.isOwner(), u.canEdit()]);
+    if (!(own || ed)) { gateMsg("이 계정에는 관리 권한이 없어요. 소유자에게 편집자 권한을 요청하세요.", true); return; }
+    unlock();
+    try { db = await claude.use("db"); } catch (e) { db = null; }
+    if (db) applyRemote();
+    return;
+  }
+  /* opened as a local file: preview only */
+  gateMsg("미리보기 파일이에요. 실제 사이트 주소에서 열어 주세요.", true);
+})();
+}
+</script>
+</body>
+</html>
