@@ -18,7 +18,16 @@ button,input,select,textarea{font:inherit;color:inherit}
 </head>
 <body class="locked">
 <style>
-header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;max-width:1040px;margin:0 auto;padding:28px 16px 18px}
+.hbar{position:relative;background:#0b0d0d;color:#f1f0ee;overflow:hidden}
+.hbar::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 140% at 88% 0%,rgba(142,178,255,.22),transparent 60%),radial-gradient(40% 120% at 10% 120%,rgba(142,178,255,.08),transparent 70%);pointer-events:none}
+.hbar header{position:relative}
+.hbar .kk{display:block;margin:0 0 10px;font:500 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.22em;text-transform:uppercase;color:#8eb2ff}
+.hbar h1 span{color:#8eb2ff}
+.hbar header p{color:#9aa8a4}
+.hbar .st{border-color:rgba(255,255,255,.18);color:#f1f0ee}
+.hbar #who{color:#9aa8a4!important}
+.hbar .mini{border-color:rgba(255,255,255,.22);color:#f1f0ee}.hbar .mini:hover,.hbar .mini:focus-visible{background:#f1f0ee;color:#0b0d0d}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;max-width:1040px;margin:0 auto;padding:34px 16px 26px}
 header h1{margin:0;font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.04em;font-weight:700}
 header p{margin:6px 0 0;color:var(--dim);font-size:14px}
 .st{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px}
@@ -36,7 +45,7 @@ h2{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px 16px}
 label{display:grid;gap:6px;font-size:13px;font-weight:600}
 label small{font-weight:400;color:var(--dim)}
-input[type=text],input[type=email],input[type=password],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
+input[type=text],input[type=search],input[type=email],input[type=password],input[type=url],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--hot);outline-offset:1px;border-color:transparent}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;font-weight:600}
@@ -112,10 +121,10 @@ body.locked header,body.locked nav.tabs,body.locked main,body.locked .save{visib
     </form>
   </div>
 </div>
-<header>
-  <div><h1>Tu It Loud 관리자</h1><p>뚜라미 2027 겨울공연 · 저장하면 사이트에 바로 반영돼요</p></div>
+<div class="hbar"><header>
+  <div><span class="kk">TURAMI · Winter 2026</span><h1>Tu It Loud <span>Admin</span></h1><p>뚜라미 2026 겨울공연 관리자 · 저장하면 사이트에 바로 반영돼요</p></div>
   <span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="st" id="st"><i></i><span id="stT">연결 확인 중…</span></span><small id="who" style="color:var(--dim)"></small><button type="button" class="mini" id="logout" hidden>로그아웃</button></span>
-</header>
+</header></div>
 <nav class="tabs" aria-label="관리 항목"><div role="tablist" id="tabs"></div></nav>
 <main id="main">
   <section data-tab="show">
@@ -176,18 +185,17 @@ body.locked header,body.locked nav.tabs,body.locked main,body.locked .save{visib
 <div class="save"><div>
   <p id="msg">저장된 내용과 같아요.</p>
   <button type="button" class="btn" id="reset">기본값으로</button>
-  <a class="btn" href="index.html" id="view">사이트 보기</a>
-  <button type="button" class="btn pri" id="saveB" disabled>저장</button>
+    <button type="button" class="btn pri" id="saveB" disabled>저장</button>
 </div></div>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const KEY = "til.admin.v1";
-const FILES = [["video/summer.mp4", "summer.mp4 (예시)"], ["video/spring.mp4", "spring.mp4 (예시)"]];
+const FILES = [["video/summer.mp4", "summer.mp4 (여름공연 · 뚜 잇 라우드 함성)"], ["video/spring.mp4", "spring.mp4 (봄공연 · 멸종위기사랑)"]];
 const DEF = {show:{date:"2027-01-23", start:"18:00", doors:"17:30", seating:"Free seating", advance:5000, door:6000, presale:""},
   notice:{on:false, text:"", link:""},
-  videos:[{title:"Intro", kind:"AI", src:"", sample:false}, {title:"Spring · SPECTURAMI", kind:"Live", src:"video/spring.mp4", sample:true}, {title:"Summer · CLUSTAR", kind:"Live", src:"video/summer.mp4", sample:true}],
+  videos:[{title:"Intro", kind:"AI", src:"", sample:false}, {title:"Spring · SPECTURAMI", kind:"Live", src:"video/spring.mp4", sample:false}, {title:"Summer · CLUSTAR", kind:"Live", src:"video/summer.mp4", sample:false}],
   setlist:[], members:[], hidden:[], removed:[], banned:[], songLimit:0};
 const SONGS = [["s1","NO PAIN","Silica Gel"],["s2","Last Nite","The Strokes"],["s3","TOMBOY","HYUKOH"],["s4","난춘","SE SO NEON"],["s5","Everything","The Black Skirts"],["s6","Creep","Radiohead"],["s7","Square","Yerin Baek"],["s8","Mr. Brightside","The Killers"],["s9","Lover, You Should've Come Over","Jeff Buckley"]];
 const PARTS = ["Vocal", "Guitar", "Bass", "Drums", "Keys", "Other"];
@@ -290,7 +298,7 @@ function drawLive() {
 $("#lRows").addEventListener("click", async e => { const b = e.target.closest(".lb"); if (!b) return;
   const nl = {state:b.dataset.st, i:+b.dataset.i, at:Date.now()}; const prev = L; L = nl; drawLive();
   try { if (db) await db.doc("site/live").set(nl); try { localStorage.setItem(LKEY, JSON.stringify(nl)); } catch (er) { if (!db) throw er; } }
-  catch (er) { L = prev; drawLive(); $("#lNow").textContent = "반영하지 못했어요. 편집 권한이 있는지 확인해 주세요."; } });
+  catch (er) { L = prev; drawLive(); $("#lNow").textContent = ONSITE ? `반영하지 못했어요. Firebase 규칙(w27_site)을 확인해 주세요.${er && er.code ? ` (${er.code})` : ""}` : "반영하지 못했어요. 편집 권한이 있는지 확인해 주세요."; } });
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.k === "live") drawLive(); }));
 
 /* save */
@@ -315,7 +323,7 @@ $("#saveB").addEventListener("click", async () => {
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { if (!db) throw e; }
     saved = JSON.stringify(o); C = merge(o); busy = false; fill(); drawLive();
     $("#msg").textContent = db ? "저장했어요. 사이트를 연 모든 사람에게 바로 반영돼요." : "저장했어요. 이 브라우저에서 연 사이트에 바로 반영돼요.";
-  } catch (e) { busy = false; dirty(); $("#msg").textContent = db ? "저장하지 못했어요. 이 아티팩트의 편집 권한(소유자·편집자)이 있는지 확인해 주세요." : "저장하지 못했어요. 브라우저 저장소를 쓸 수 없어요."; setSt("err", "저장 실패"); }
+  } catch (e) { busy = false; dirty(); $("#msg").textContent = !db ? "저장하지 못했어요. 브라우저 저장소를 쓸 수 없어요." : ONSITE ? `저장하지 못했어요. Firebase 규칙(w27_site)을 확인해 주세요.${e && e.code ? ` (${e.code})` : ""}` : "저장하지 못했어요. 이 아티팩트의 편집 권한(소유자·편집자)이 있는지 확인해 주세요."; setSt("err", "저장 실패"); }
 });
 $("#reset").addEventListener("click", () => { C = merge(null); fill(); $("#msg").textContent = "기본값을 불러왔어요. 저장을 눌러야 반영돼요."; });
 addEventListener("beforeunload", e => { if (!$("#saveB").disabled) { e.preventDefault(); e.returnValue = ""; } });
