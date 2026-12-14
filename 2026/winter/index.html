@@ -192,8 +192,14 @@ a{color:inherit}
 .rec{display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:#fff;vertical-align:1px;animation:rec 1.2s steps(2) infinite}
 @keyframes rec{50%{opacity:.15}}
 .ring .rc{position:absolute;left:max(1.2vw,12px);right:max(1.2vw,12px);bottom:calc(84px + env(safe-area-inset-bottom))}
-.ring .rk{margin:0 0 14px;font-size:11px;color:rgba(255,255,255,.8)}
-.ring h3{margin:0;font:700 clamp(52px,10.4vw,200px)/.84 var(--disp);letter-spacing:-.045em;text-transform:uppercase;color:#fff;text-wrap:balance;max-width:14ch}
+.ring::before{content:"";position:absolute;inset:auto 0 0;height:min(62vh,560px);background:linear-gradient(to top,rgba(0,8,9,.72),rgba(0,8,9,.38) 45%,transparent);pointer-events:none}
+.ring::after{content:"";position:absolute;inset:0 0 auto;height:200px;background:linear-gradient(to bottom,rgba(0,8,9,.45),transparent);pointer-events:none}
+.ring .rt,.ring .rc,.ring .rb{z-index:1}
+.ring .rk{display:flex;align-items:center;gap:12px;margin:0 0 18px;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.82)}
+.ring .rk::before{content:"";width:28px;height:1px;background:currentColor;opacity:.7}
+.ring h3{margin:0;font:600 clamp(40px,5.6vw,104px)/.9 var(--disp);letter-spacing:-.045em;text-transform:uppercase;color:#fff;text-wrap:balance;max-width:16ch}
+.ring .rs{margin:16px 0 0;font:500 15px/1.4 var(--text);color:rgba(255,255,255,.78);letter-spacing:-.01em}
+.ring .rs:empty{display:none}
 .ring .rb{position:absolute;left:max(1.2vw,12px);right:max(1.2vw,12px);bottom:calc(28px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px}
 .ring .seg{display:flex;gap:6px}
 .ring .seg i{flex:1;height:2px;background:rgba(255,255,255,.22);overflow:hidden}
@@ -276,7 +282,7 @@ a{color:inherit}
     <div class="vfl" id="vFl"></div>
     <div class="ring" id="ring" aria-live="polite">
       <div class="rt vm"><span><i class="rec"></i><b>On screen</b><br><span class="ko">스크린 안</span></span><span id="rSrc">Live · sample</span><span id="rWhere">Bejjangi Hall<br>B1</span><span><b id="rTc">00:00:00:00</b><br><span id="rN">01 / 04</span></span></div>
-      <div class="rc"><p class="rk vm" id="rK"></p><h3 id="rT"></h3></div>
+      <div class="rc"><p class="rk vm" id="rK"></p><h3 id="rT"></h3><p class="rs" id="rS"></p></div>
       <div class="rb vm"><button type="button" id="rPrev"><span class="ko">← 이전</span></button><div class="seg" id="rSeg"></div><button type="button" id="rNext"><span class="ko">다음 →</span></button></div>
     </div>
   </div>
@@ -971,9 +977,14 @@ function ringUi(i, f = 0) {
   $("#rTc").textContent = `${p2(s2 / 3600)}:${p2(s2 / 60 % 60)}:${p2(s2 % 60)}:${p2(s2 * 24 % 24)}`;
   if (i === ringI) return; ringI = i; const w = WALL[i];
   const ai = w.kind === "AI";
-  $("#rK").textContent = w.sub ? `Next · ${dShort()} · Bejjangi Hall` : ai ? (w.src ? "AI film" : "AI film · coming soon") : w.sample ? "Sample clip" : w.src ? "Live footage" : "Footage pending";
+  /* "Spring · SPECTURAMI" → season goes to the small line, the concert name stays big */
+  const parts = String(w.title || "").split(/\s*·\s*/).filter(Boolean), season = parts.length > 1 ? parts[0] : "", name = parts.length > 1 ? parts.slice(1).join(" ") : (parts[0] || "");
+  const SK = {spring:"봄 정기공연", summer:"여름 정기공연", fall:"가을 공연", autumn:"가을 공연", winter:"겨울 정기공연"}, sk = SK[season.toLowerCase()] || "";
+  const kind = ai ? (w.src ? "AI film" : "AI film · coming soon") : w.sample ? "Sample clip" : w.src ? "Live footage" : "Footage pending";
+  $("#rK").textContent = w.sub ? `Next · ${dShort()} · Bejjangi Hall` : `${String(i + 1).padStart(2, "0")} — ${season ? season + " · " : ""}${kind}`;
+  $("#rS").textContent = w.sub ? "" : ai ? "공연을 여는 AI 인트로 영상" : sk ? `뚜라미 ${sk}` : "";
   $("#rSrc").textContent = w.sub ? "Winter 2027" : ai ? "AI · intro" : w.sample ? "Live · sample" : w.src ? "Live" : "Pending";
-  blurIn($("#rT"), w.sub ? "" : w.title);
+  blurIn($("#rT"), w.sub ? "" : name);
   $("#rN").textContent = `${String(i + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
 }
 $("#rPrev").addEventListener("click", () => { if (ringI > 0) ringTo(ringI - 1); else ringTo(-.6); });
