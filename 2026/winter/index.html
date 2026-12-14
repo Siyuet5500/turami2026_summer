@@ -249,21 +249,25 @@ a{color:inherit}
         </ol>
         <div class="wb"><a class="btn" href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EB%A7%88%ED%8F%AC%EA%B5%AC%20%EB%8F%85%EB%A7%89%EB%A1%9C15%EA%B8%B8%203-12">네이버 지도 길찾기</a><button class="btn" type="button" id="copyAddr">주소 복사</button></div>
       </div>
-      <h3>안내</h3>
-      <dl>
-        <div class="tr"><dt>날짜</dt><dd><span id="iDate">2027년 1월 23일 (토)</span><small id="iTime">오후 6시 시작 · 오후 5시 30분 입장</small></dd></div>
-        <div class="tr"><dt>장소</dt><dd>베짱이홀<small>서울 마포구 독막로15길 3-12 NJ빌딩 B1</small></dd></div>
-        <div class="tr"><dt>좌석</dt><dd id="iSeat">자유석</dd></div>
-        <div class="tr"><dt>공연 당일</dt><dd>현장 판매만 진행<small>주차 공간이 없어요. 대중교통을 이용해 주세요.</small></dd></div>
-      </dl>
-    </div>
-    <div class="prices">
-      <div class="pr"><b id="iAdv">₩5,000</b><span>사전예매</span></div>
-      <div class="pr"><b id="iDoor">₩6,000</b><span>현장 구매</span></div>
-    </div>
-    <div class="acts">
-      <a class="btn hot" id="tBtn" href="#ticket">사전예매 오픈 예정</a>
-      <a class="btn" id="calG" href="#ticket">캘린더에 추가</a>
+      <div class="side">
+        <span class="kk">Information · 안내</span>
+        <dl>
+          <div class="tr"><dt>날짜</dt><dd><span id="iDate">2027년 1월 23일 (토)</span><small id="iTime">오후 6시 시작 · 오후 5시 30분 입장</small></dd></div>
+          <div class="tr"><dt>장소</dt><dd>베짱이홀<small>서울 마포구 독막로15길 3-12 NJ빌딩 B1</small></dd></div>
+          <div class="tr"><dt>좌석</dt><dd id="iSeat">자유석</dd></div>
+          <div class="tr"><dt>공연 당일</dt><dd>현장 판매만 진행<small>주차 공간이 없어요. 대중교통을 이용해 주세요.</small></dd></div>
+        </dl>
+        <div class="tix">
+          <div class="prices">
+            <div class="pr"><span>사전예매</span><b id="iAdv">₩5,000</b></div>
+            <div class="pr"><span>현장 구매</span><b id="iDoor">₩6,000</b></div>
+          </div>
+          <div class="acts">
+            <a class="btn hot" id="tBtn" href="#ticket">사전예매 오픈 예정</a>
+            <a class="btn" id="calG" href="#ticket">캘린더에 추가</a>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -311,9 +315,9 @@ a{color:inherit}
 .tab h3{grid-column:3/5;grid-row:1;margin:0 0 6px;font:600 12px/1.25 var(--disp);text-transform:uppercase}
 .tab dl{grid-column:3/5;grid-row:2;margin:0}
 .way{grid-column:1/3;grid-row:1/3;position:relative;margin-right:clamp(0px,3vw,48px);border-radius:18px;overflow:hidden;background:#0c0f0f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#fff;display:flex;flex-direction:column;gap:22px;padding:clamp(12px,1.2vw,16px) clamp(12px,1.2vw,16px) clamp(18px,2vw,26px)}
-.mapz{position:relative;aspect-ratio:16/9.2;border-radius:12px;overflow:hidden;background:#080a0a;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.mapz{position:relative;aspect-ratio:16/9.2;border-radius:12px;overflow:hidden;background:#080a0a repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 22px),#080a0a repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 22px);background-blend-mode:normal;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
 .way .nm{position:absolute;inset:0}
-.way .nm:empty{display:none}
+.way:not(.has-map) .nm{visibility:hidden}
 .sch{position:absolute;inset:0;width:100%;height:100%;font-family:var(--text)}
 .sch .wk{animation:wk 1.6s linear infinite}@keyframes wk{to{stroke-dashoffset:-22}}
 .sch .pl{transform-box:fill-box;transform-origin:center;animation:pl 2s ease-out infinite}@keyframes pl{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
@@ -634,6 +638,25 @@ body{text-rendering:optimizeLegibility;font-kerning:normal;word-break:keep-all}
 /* TBA rows drift sideways with the scroll, alternating */
 .fx-on .tba li{translate:calc(var(--sx,0) * 1px) 0;transition:none}
 /* route: stops light up in order, the dashed path draws down */
+/* ---- information: map card (left) | facts + tickets (right), both columns the same height ---- */
+.tab{align-items:stretch}
+.side{grid-column:3/5;grid-row:1/3;display:flex;flex-direction:column;gap:22px;min-width:0}
+.side .kk{font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.22em;text-transform:uppercase;color:#8eb2ff}
+.side dl{margin:0;border-top:1px solid rgba(255,255,255,.14)}
+.side .tr{display:grid;grid-template-columns:7em minmax(0,1fr);gap:20px;align-items:baseline;padding:16px 0;border-top:0;border-bottom:1px solid rgba(255,255,255,.14);font:600 17px/1.35 var(--text);letter-spacing:-.01em}
+.side .tr dt{color:rgba(255,255,255,.5);font:500 13px/1.35 var(--text)}
+.side .tr dd{margin:0;text-align:left;color:#fff}
+.side .tr dd small{display:block;margin:4px 0 0;max-width:none;font:500 13px/1.45 var(--text);color:rgba(255,255,255,.55)}
+@media (min-width:701px){.tab .mapz{flex:1;min-height:260px;aspect-ratio:auto}}
+.tix{margin-top:auto;display:flex;flex-direction:column;gap:18px}
+.tix .prices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;padding:0;border:0}
+.tix .pr{padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.tix .pr:first-child{background:rgba(142,178,255,.08);box-shadow:inset 0 0 0 1px rgba(142,178,255,.4)}
+.tix .pr span{display:block;margin:0 0 10px;font:500 13px/1 var(--text);text-transform:none;color:rgba(255,255,255,.6)}
+.tix .pr b{font:600 clamp(32px,3vw,46px)/1 var(--disp);letter-spacing:-.03em;color:#fff}
+.tix .acts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tix .acts .btn{justify-content:space-between}
+@media (max-width:700px){.side{grid-column:1;grid-row:auto}.tix .acts{grid-template-columns:1fr}.side .tr{grid-template-columns:5.5em minmax(0,1fr);gap:12px}}
 .fx-on .route li{opacity:.15;transform:translateY(8px);transition:opacity .6s var(--ease) calc(var(--i) * 260ms),transform .7s var(--ease) calc(var(--i) * 260ms)}
 .fx-on .way.in .route li{opacity:1;transform:none}
 /* prices count up */
@@ -1470,12 +1493,14 @@ $("#copyAddr").addEventListener("click", e => { const b = e.currentTarget, t = "
   const ok = () => { b.textContent = "복사했어요"; setTimeout(() => { b.textContent = "주소 복사"; }, 1800); ga("address_copy"); };
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok).catch(() => { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); try { document.execCommand("copy"); ok(); } catch (er) {} x.remove(); }); });
 const NAVER_MAP_KEY = "w775fm1uhs", VENUE_ADDR = "서울 마포구 독막로15길 3-12", VENUE_LL = [37.5484185, 126.9215116]; /* same point the summer site uses */
+/* if NAVER refuses the key for this address (the site URL is not registered), fall back to the drawn map */
+window.navermap_authFailure = () => { console.warn("NAVER Maps: 인증 실패 — 네이버 클라우드 Maps Application의 Web 서비스 URL에 이 주소(" + location.origin + ")를 추가하세요."); const w = $("#way"); w.classList.remove("has-map"); $("#naverMap").innerHTML = ""; };
 if (NAVER_MAP_KEY && !window.claude) {
   const ns = document.createElement("script"); ns.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(NAVER_MAP_KEY)}`;
-  const draw = (lat, lng) => { try { const pos = new naver.maps.LatLng(lat, lng);
+  const draw = (lat, lng) => { try { $("#way").classList.add("has-map"); const pos = new naver.maps.LatLng(lat, lng);
     const map = new naver.maps.Map("naverMap", {center:pos, zoom:16, scrollWheel:false, zoomControl:false, mapDataControl:false, scaleControl:false, logoControlOptions:{position:naver.maps.Position.BOTTOM_LEFT}});
     new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><i></i><b></b><span>베짱이홀 B1</span></div>', anchor:new naver.maps.Point(9, 9)}});
-    $("#way").classList.add("has-map"); } catch (e) {} };
+  } catch (e) { $("#way").classList.remove("has-map"); } };
   ns.onload = () => { if (window.naver && naver.maps) draw(VENUE_LL[0], VENUE_LL[1]); };
   document.head.append(ns);
 }
