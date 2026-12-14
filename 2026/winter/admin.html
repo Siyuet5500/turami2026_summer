@@ -298,7 +298,7 @@ function drawLive() {
 $("#lRows").addEventListener("click", async e => { const b = e.target.closest(".lb"); if (!b) return;
   const nl = {state:b.dataset.st, i:+b.dataset.i, at:Date.now()}; const prev = L; L = nl; drawLive();
   try { if (db) await db.doc("site/live").set(nl); try { localStorage.setItem(LKEY, JSON.stringify(nl)); } catch (er) { if (!db) throw er; } }
-  catch (er) { L = prev; drawLive(); $("#lNow").textContent = ONSITE ? `반영하지 못했어요. Firebase 규칙(w27_site)을 확인해 주세요.${er && er.code ? ` (${er.code})` : ""}` : "반영하지 못했어요. 편집 권한이 있는지 확인해 주세요."; } });
+  catch (er) { L = prev; drawLive(); $("#lNow").textContent = ONSITE ? `반영하지 못했어요. Firebase 규칙을 확인해 주세요.${er && er.code ? ` (${er.code})` : ""}` : "반영하지 못했어요. 편집 권한이 있는지 확인해 주세요."; } });
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.k === "live") drawLive(); }));
 
 /* save */
@@ -323,7 +323,7 @@ $("#saveB").addEventListener("click", async () => {
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { if (!db) throw e; }
     saved = JSON.stringify(o); C = merge(o); busy = false; fill(); drawLive();
     $("#msg").textContent = db ? "저장했어요. 사이트를 연 모든 사람에게 바로 반영돼요." : "저장했어요. 이 브라우저에서 연 사이트에 바로 반영돼요.";
-  } catch (e) { busy = false; dirty(); $("#msg").textContent = !db ? "저장하지 못했어요. 브라우저 저장소를 쓸 수 없어요." : ONSITE ? `저장하지 못했어요. Firebase 규칙(w27_site)을 확인해 주세요.${e && e.code ? ` (${e.code})` : ""}` : "저장하지 못했어요. 이 아티팩트의 편집 권한(소유자·편집자)이 있는지 확인해 주세요."; setSt("err", "저장 실패"); }
+  } catch (e) { busy = false; dirty(); $("#msg").textContent = !db ? "저장하지 못했어요. 브라우저 저장소를 쓸 수 없어요." : ONSITE ? `저장하지 못했어요. Firebase 규칙을 확인해 주세요.${e && e.code ? ` (${e.code})` : ""}` : "저장하지 못했어요. 이 아티팩트의 편집 권한(소유자·편집자)이 있는지 확인해 주세요."; setSt("err", "저장 실패"); }
 });
 $("#reset").addEventListener("click", () => { C = merge(null); fill(); $("#msg").textContent = "기본값을 불러왔어요. 저장을 눌러야 반영돼요."; });
 addEventListener("beforeunload", e => { if (!$("#saveB").disabled) { e.preventDefault(); e.returnValue = ""; } });
@@ -333,7 +333,7 @@ addEventListener("beforeunload", e => { if (!$("#saveB").disabled) { e.preventDe
    - on www.turami.co.kr: Firebase sign-in with the club's admin e-mail and password (same accounts as the
      summer site). Firestore rules then allow writes only to signed-in accounts, so the lock is real. */
 const ONSITE = !window.claude && location.protocol === "https:";
-const FB_CFG = {apiKey:"AIzaSyCv7sHltUys91fb1lQeFYRqP9w2FriCUiY", authDomain:"turami2026-summer.firebaseapp.com", projectId:"turami2026-summer", storageBucket:"turami2026-summer.firebasestorage.app", messagingSenderId:"931198123638", appId:"1:931198123638:web:3d59430b2acea3fc976957"};
+const FB_CFG = {apiKey:"AIzaSyAZA1MWq0WcJVFy0e_EE-lbKioVT6aspP4", authDomain:"turami2026-winter.firebaseapp.com", projectId:"turami2026-winter", storageBucket:"turami2026-winter.firebasestorage.app", messagingSenderId:"426657786422", appId:"1:426657786422:web:04c642afcc0e25674c0697", measurementId:"G-HQCLJLPLSC"};
 let sRemote = null;
 const unlock = () => { $("#gate").hidden = true; document.body.classList.remove("locked"); };
 const lock = () => { $("#gate").hidden = false; document.body.classList.add("locked"); };
@@ -356,10 +356,10 @@ setSt("local", ONSITE ? "로그인 확인 중" : "이 브라우저에만 저장 
     let A, F, auth;
     try { const V = "https://www.gstatic.com/firebasejs/10.12.0/";
       const [{initializeApp}, A0, F0] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
-      A = A0; F = F0; const app = initializeApp(FB_CFG, "w27admin"); auth = A.getAuth(app); const fdb = F.getFirestore(app);
-      const ref = path => { const [c, d] = path.split("/"); return F.doc(fdb, c === "site" ? "w27_site" : c, d); };
+      A = A0; F = F0; const app = initializeApp(FB_CFG, "admin"); auth = A.getAuth(app); const fdb = F.getFirestore(app);
+      const ref = path => { const [c, d] = path.split("/"); return F.doc(fdb, c, d); };
       db = {doc:path => ({get:async () => { const x = await F.getDoc(ref(path)); return {exists:x.exists(), data:() => x.data()}; }, set:v => F.setDoc(ref(path), v)})};
-      window.__loadSongs = async () => { const qs = await F.getDocs(F.query(F.collection(fdb, "w27_songs"), F.orderBy("likes", "desc"))); sRemote = qs.docs.map(d => ({id:d.id, ...d.data()})); drawSongs(); };
+      window.__loadSongs = async () => { const qs = await F.getDocs(F.query(F.collection(fdb, "songs"), F.orderBy("likes", "desc"))); sRemote = qs.docs.map(d => ({id:d.id, ...d.data()})); drawSongs(); };
     } catch (e) { gateMsg("Firebase에 연결하지 못했어요.", true); $("#gS").hidden = false; return; }
     $("#gF").addEventListener("submit", async e => { e.preventDefault(); const m = $("#gM"); m.className = ""; m.textContent = "로그인 중…";
       try { await A.signInWithEmailAndPassword(auth, $("#gId").value.trim(), $("#gPw").value); $("#gPw").value = ""; m.textContent = ""; }

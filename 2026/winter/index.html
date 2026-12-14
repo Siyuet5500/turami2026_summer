@@ -506,6 +506,7 @@ a{color:inherit}
 .links a:hover{color:var(--hot)}
 .wm{margin:clamp(56px,10vw,160px) 0 0;padding:0 max(1.2vw,12px);font:500 clamp(64px,26vw,560px)/.8 var(--disp);letter-spacing:-.07em;white-space:nowrap;-webkit-mask-image:var(--speck);mask-image:var(--speck);-webkit-mask-size:180px;mask-size:180px}
 .foot.rough .wm{filter:url(#rough)}
+.gan{margin:0;padding:14px max(5vw,16px) 0;font:500 11px/1.5 var(--text);color:rgba(255,255,255,.45);word-break:keep-all}
 .copy{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:18px max(5vw,16px) 0;font:600 12px/1.3 var(--disp);text-transform:uppercase}
 .copy span:last-child{text-align:right}
 @media (max-width:700px){.links,.copy{grid-template-columns:1fr 1fr}.copy span:last-child{text-align:left}}
@@ -522,6 +523,7 @@ a{color:inherit}
   </div>
   <div class="wm gl" aria-label="TURAMI">TURAMI</div>
   <div class="copy"><span>Hongik University</span><span>SongWriting Club</span><span>Tu It Loud</span><span>© 2027 TURAMI</span></div>
+  <p class="gan">이 사이트는 방문 통계를 위해 Google 애널리틱스(쿠키)를 사용해요. 이름·연락처 같은 개인정보는 수집하지 않아요.</p>
 </footer>
 </div>
 
@@ -783,18 +785,24 @@ const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let mine = load(KS, []); if (!Array.isArray(mine)) mine = [];
 let liked = new Set(load(KL, []));
-/* where songs live: on www.turami.co.kr they are shared through Firebase (w27_songs); in the preview they stay
+/* where songs live: on www.turami.co.kr they are shared through Firebase (songs); in the preview they stay
    in this browser and the sample entries fill the board */
 const ONSITE = !window.claude && location.protocol === "https:";
 let REMOTE = [], myIds = new Set(load("til.mine.v1", [])), FS = null;
+/* visit statistics: ga() records an action on the live site only (no-op in the preview or with an ad blocker) */
+const ga = (name, params) => { if (window.__ga) window.__ga(name, params); };
+document.addEventListener("click", e => { const a = e.target.closest("a,button"); if (!a) return;
+  if (a.id === "tBtn" || a.matches('.pb[href="#ticket"]') || a.id === "bB" && !/map\.naver\.com/.test(a.href || "")) ga("ticket_click", {where:a.id || "pill"});
+  if (a.id === "calG") ga("calendar_add");
+  if (/map\.naver\.com/.test(a.href || "")) ga("map_click"); }, true);
 const pool = () => ONSITE ? REMOTE : [...SAMPLE, ...mine];
 const likesOf = s => ONSITE ? Math.max(0, s.likes || 0) : (s.l || 0) + (liked.has(s.id) ? 1 : 0);
 const isMine = id => ONSITE ? myIds.has(id) : mine.some(m => m.id === id);
 const myCount = () => ONSITE ? myIds.size : mine.length;
 function toggleLike(id) {
-  const was = liked.has(id); was ? liked.delete(id) : liked.add(id); save(KL, [...liked]);
+  const was = liked.has(id); was ? liked.delete(id) : liked.add(id); save(KL, [...liked]); if (!was) ga("song_like");
   if (ONSITE) { const r = REMOTE.find(x => x.id === id); if (r) r.likes = (r.likes || 0) + (was ? -1 : 1);
-    if (FS) FS.updateDoc(FS.doc(FS.db, "w27_songs", id), {likes:FS.increment(was ? -1 : 1)}).catch(() => { was ? liked.add(id) : liked.delete(id); save(KL, [...liked]); if (r) r.likes += was ? 1 : -1; render(); }); }
+    if (FS) FS.updateDoc(FS.doc(FS.db, "songs", id), {likes:FS.increment(was ? -1 : 1)}).catch(() => { was ? liked.add(id) : liked.delete(id); save(KL, [...liked]); if (r) r.likes += was ? 1 : -1; render(); }); }
   render();
 }
 const board = $("#board"), pos = new Map(); let zTop = 10;
@@ -815,11 +823,17 @@ function wantArt(s) {
   if ((c && Date.now() - c.ts < ART_TTL) || artBusy.has(k)) return;
   artBusy.add(k); artQ.push(s); if (!artTimer) pumpArt();
 }
+/* iTunes search: a normal request first; if the browser blocks it, the API's own callback form (JSONP) */
+const itunes = q => fetch(`https://itunes.apple.com/search?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => new Promise((ok, no) => {
+  const cb = "__it" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sc = document.createElement("script");
+  const done = () => { delete window[cb]; sc.remove(); clearTimeout(tm); }, tm = setTimeout(() => { done(); no("timeout"); }, 8000);
+  window[cb] = j => { done(); ok(j); }; sc.onerror = () => { done(); no("load"); };
+  sc.src = `https://itunes.apple.com/search?${q}&callback=${cb}`; document.head.append(sc); }));
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
   artTimer = setTimeout(pumpArt, 3200); /* the API allows about 20 calls a minute */
   const k = artKey(s), q = new URLSearchParams({term:`${s.t} ${s.a}`, entity:"song", country:"KR", limit:"8"});
-  fetch(`https://itunes.apple.com/search?${q}`).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(j => {
+  itunes(q).then(j => {
     const rs = Array.isArray(j.results) ? j.results : [], ta = norm(s.a), tt = norm(s.t);
     const byA = r => { const n = norm(r.artistName); return n && (n.includes(ta) || ta.includes(n)); }, byT = r => { const n = norm(r.trackName); return n && (n.includes(tt) || tt.includes(n)); };
     const hit = rs.find(r => byA(r) && byT(r)) || rs.find(byA);
@@ -876,15 +890,15 @@ function renderAll(full, rankOf) {
   const q = $("#allQ").value.trim().toLowerCase();
   let L = q ? full.filter(s => (s.t + " " + s.a + " " + (s.n || "")).toLowerCase().includes(q)) : full.slice();
   if (allSort === "new") L.sort((a, b) => (b.ts || 0) - (a.ts || 0) || rankOf.get(a.id) - rankOf.get(b.id));
-  $("#allN").textContent = full.length;
+  $("#allN").textContent = ONSITE && window.__songTotal ? Math.max(window.__songTotal, full.length) : full.length;
   $("#allL").innerHTML = L.slice(0, allShown).map(s => `<li class="${isMine(s.id) ? "me" : ""}" data-id="${esc(s.id)}"><span>${String(rankOf.get(s.id) + 1).padStart(2, "0")}</span><span>${esc(s.t)} <em>${esc(s.a)}</em></span><small>@${esc(s.n || "익명")}</small><button class="like" type="button" aria-pressed="${liked.has(s.id)}" aria-label="공감: ${esc(s.t)}">♥ ${s.likes}</button></li>`).join("");
-  $("#allMore").hidden = L.length <= allShown;
+  $("#allMore").hidden = L.length <= allShown && (!ONSITE || q || window.__allIn !== false);
   $("#allMsg").textContent = q && !L.length ? "찾는 곡이 없어요. 위에서 직접 공유해 보세요." : "";
 }
 $("#allL").addEventListener("click", e => { const b = e.target.closest(".like"); if (!b) return; toggleLike(b.closest("li").dataset.id); });
-$("#allQ").addEventListener("input", () => { allShown = 20; render(); });
-document.querySelectorAll(".seg2 button").forEach(b => b.addEventListener("click", () => { allSort = b.dataset.sort; document.querySelectorAll(".seg2 button").forEach(x => x.setAttribute("aria-pressed", x === b)); allShown = 20; render(); }));
-$("#allMore").addEventListener("click", () => { allShown += 20; render(); });
+$("#allQ").addEventListener("input", () => { allShown = 20; if (window.__wantAll) window.__wantAll(); render(); });
+document.querySelectorAll(".seg2 button").forEach(b => b.addEventListener("click", () => { allSort = b.dataset.sort; if (allSort === "new" && window.__wantAll) window.__wantAll(); document.querySelectorAll(".seg2 button").forEach(x => x.setAttribute("aria-pressed", x === b)); allShown = 20; render(); }));
+$("#allMore").addEventListener("click", () => { allShown += 20; if (window.__wantAll && pool().length < allShown + 20) window.__wantAll(); render(); });
 let drag = null;
 board.addEventListener("pointerdown", e => {
   if (phone() || e.target.closest(".like,a")) return;
@@ -915,9 +929,9 @@ $("#share").addEventListener("submit", e => {
   if (ONSITE) {
     if (!FS) { msg.textContent = "연결 중이에요. 잠시 후 다시 눌러 주세요."; return; }
     const form = e.target; msg.textContent = "공유하는 중…";
-    FS.addDoc(FS.collection(FS.db, "w27_songs"), {t, a, n, link:l, likes:1, ts:Date.now()}).then(ref => {
+    FS.addDoc(FS.collection(FS.db, "songs"), {t, a, n, link:l, likes:1, ts:Date.now()}).then(ref => {
       myIds.add(ref.id); save("til.mine.v1", [...myIds]); liked.add(ref.id); save(KL, [...liked]); lastMine = ref.id;
-      msg.textContent = `“${t}” 공유했어요.`; form.reset(); render(); }).catch(err => { console.warn("w27_songs add failed", err); msg.textContent = `공유하지 못했어요. 잠시 후 다시 시도해 주세요.${err && err.code ? ` (${err.code})` : ""}`; });
+      msg.textContent = `“${t}” 공유했어요.`; form.reset(); render(); ga("song_share"); if (window.__countSongs) window.__countSongs(); }).catch(err => { console.warn("w27_songs add failed", err); msg.textContent = `공유하지 못했어요. 잠시 후 다시 시도해 주세요.${err && err.code ? ` (${err.code})` : ""}`; });
     return;
   }
   const s = {id:"u" + Date.now().toString(36), t, a, n, l:0, link:l, ts:Date.now()}; mine.push(s); liked.add(s.id); lastMine = s.id;
@@ -967,7 +981,7 @@ const setWall = () => { if (V3) V3.loadWall(TITLE); };
 const RING0 = .79, RING1 = .9;
 const ringTo = j => { const top = venue.getBoundingClientRect().top + scrollY, p = RING0 + (RING1 - RING0) * j / (WALL.length - 1);
   const y = top + p * (venue.offsetHeight - innerHeight) + 2; if (typeof LEN !== "undefined" && LEN) LEN.scrollTo(y, {duration:1.2}); else scrollTo({top:y, behavior:calm ? "auto" : "smooth"}); };
-let ringI = -1;
+let ringI = -1; const ringSeen = new Set();
 let tc0 = 0;
 function ringUi(i, f = 0) {
   const n = WALL.length;
@@ -976,6 +990,8 @@ function ringUi(i, f = 0) {
   const now = performance.now(); if (!tc0) tc0 = now; const s2 = (now - tc0) / 1000, p2 = x => String(Math.floor(x)).padStart(2, "0");
   $("#rTc").textContent = `${p2(s2 / 3600)}:${p2(s2 / 60 % 60)}:${p2(s2 % 60)}:${p2(s2 * 24 % 24)}`;
   if (i === ringI) return; ringI = i; const w = WALL[i];
+  /* count a clip as seen only if the visitor stays on it for a moment (not when scrolling straight past) */
+  setTimeout(() => { if (ringI === i && $("#ring").classList.contains("on") && !ringSeen.has(i)) { ringSeen.add(i); ga("screen_clip", {clip:String(w.sub ? "TU IT LOUD" : w.title || i + 1)}); } }, 1500);
   const ai = w.kind === "AI";
   /* "Spring · SPECTRUM:I" → season goes to the small line, the concert name stays big */
   const parts = String(w.title || "").split(/\s*·\s*/).filter(Boolean), season = parts.length > 1 ? parts[0] : "", name = parts.length > 1 ? parts.slice(1).join(" ") : (parts[0] || "");
@@ -1596,18 +1612,30 @@ useCfg(load(CFG_LS, {}));
 const useLive = (v, fromDb) => { if (liveFromDb && !fromDb) return; if (fromDb) liveFromDb = true; LIVE = {state:"off", i:0, ...(v || {})}; applyLive(); };
 useLive(load(LIVE_LS, {}));
 addEventListener("storage", e => { if (e.key === CFG_LS) useCfg(load(CFG_LS, {})); if (e.key === LIVE_LS) useLive(load(LIVE_LS, {})); });
-/* on the live site: settings, live state and songs come from Firebase (project turami2026-summer, winter data
-   kept apart under w27_*) */
-const FB_CFG = {apiKey:"AIzaSyCv7sHltUys91fb1lQeFYRqP9w2FriCUiY", authDomain:"turami2026-summer.firebaseapp.com", projectId:"turami2026-summer", storageBucket:"turami2026-summer.firebasestorage.app", messagingSenderId:"931198123638", appId:"1:931198123638:web:3d59430b2acea3fc976957"};
+/* on the live site: settings, live state and songs come from Firebase (project turami2026-winter):
+   site/config, site/live and the songs collection. To stay well inside the free daily read quota, a visitor
+   loads only the top songs and the newest ones; searching or paging the full list loads the rest. */
+const FB_CFG = {apiKey:"AIzaSyAZA1MWq0WcJVFy0e_EE-lbKioVT6aspP4", authDomain:"turami2026-winter.firebaseapp.com", projectId:"turami2026-winter", storageBucket:"turami2026-winter.firebasestorage.app", messagingSenderId:"426657786422", appId:"1:426657786422:web:04c642afcc0e25674c0697", measurementId:"G-HQCLJLPLSC"};
 if (ONSITE) (async () => {
   try {
     const V = "https://www.gstatic.com/firebasejs/10.12.0/";
     const [{initializeApp}, F] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-firestore.js")]);
-    const db = F.getFirestore(initializeApp(FB_CFG, "w27"));
+    const app = initializeApp(FB_CFG), db = F.getFirestore(app), col = F.collection(db, "songs");
+    /* visit statistics (Google Analytics). An ad blocker simply stops this part; the site keeps working. */
+    import(V + "firebase-analytics.js").then(A => A.isSupported().then(ok => { if (!ok) return; const an = A.getAnalytics(app);
+      window.__ga = (name, params) => { try { A.logEvent(an, name, params || {}); } catch (e) {} }; })).catch(() => {});
     FS = {db, doc:F.doc, collection:F.collection, addDoc:F.addDoc, updateDoc:F.updateDoc, increment:F.increment};
-    F.onSnapshot(F.doc(db, "w27_site", "config"), sn => { if (sn.exists()) useCfg(sn.data(), true); }, () => {});
-    F.onSnapshot(F.doc(db, "w27_site", "live"), sn => { if (sn.exists()) useLive(sn.data(), true); }, () => {});
-    F.onSnapshot(F.query(F.collection(db, "w27_songs"), F.orderBy("likes", "desc"), F.limit(500)), qs => { REMOTE = qs.docs.map(d => ({id:d.id, ...d.data()})); render(); }, () => {});
+    F.onSnapshot(F.doc(db, "site", "config"), sn => { if (sn.exists()) useCfg(sn.data(), true); }, () => {});
+    F.onSnapshot(F.doc(db, "site", "live"), sn => { if (sn.exists()) useLive(sn.data(), true); }, () => {});
+    let top = [], recent = [], topN = 0, offTop = null;
+    const merge = () => { const m = new Map(); [...top, ...recent].forEach(d => m.set(d.id, d)); REMOTE = [...m.values()]; render(); };
+    const listenTop = n => { if (n <= topN) return; topN = n; if (offTop) offTop();
+      offTop = F.onSnapshot(F.query(col, F.orderBy("likes", "desc"), F.limit(n)), qs => { top = qs.docs.map(d => ({id:d.id, ...d.data()})); window.__allIn = qs.size < n; merge(); }, () => {}); };
+    listenTop(40);
+    F.onSnapshot(F.query(col, F.orderBy("ts", "desc"), F.limit(20)), qs => { recent = qs.docs.map(d => ({id:d.id, ...d.data()})); merge(); }, () => {});
+    window.__wantAll = () => { if (!window.__allIn) listenTop(500); };
+    window.__countSongs = () => F.getCountFromServer(col).then(c => { window.__songTotal = c.data().count; render(); }).catch(() => {});
+    window.__countSongs();
   } catch (e) { console.error(e); }
 })();
 (async () => { if (!window.claude || typeof claude.use !== "function") return; let db = null; try { db = await claude.use("db"); } catch (e) {} if (!db) return;
