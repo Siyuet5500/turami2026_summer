@@ -931,7 +931,7 @@ const brObs = new ResizeObserver(() => { pos.clear(); render(); }); brObs.observ
    up to the stage, the LED wall (live footage + AI clips) and finally the lights coming up on the stage. */
 const WALL = [
   {kind:"AI", title:"Intro", src:""},
-  {kind:"Live", title:"Spring · SPECTURAMI", src:"video/spring.mp4"},
+  {kind:"Live", title:"Spring · SPECTRUM:I", src:"video/spring.mp4"},
   {kind:"Live", title:"Summer · CLUSTAR", src:"video/summer.mp4"},
   {kind:"Live", sub:"LIVE • TURAMI CONCERT", title:"TU IT LOUD", src:""}
 ];
@@ -977,7 +977,7 @@ function ringUi(i, f = 0) {
   $("#rTc").textContent = `${p2(s2 / 3600)}:${p2(s2 / 60 % 60)}:${p2(s2 % 60)}:${p2(s2 * 24 % 24)}`;
   if (i === ringI) return; ringI = i; const w = WALL[i];
   const ai = w.kind === "AI";
-  /* "Spring · SPECTURAMI" → season goes to the small line, the concert name stays big */
+  /* "Spring · SPECTRUM:I" → season goes to the small line, the concert name stays big */
   const parts = String(w.title || "").split(/\s*·\s*/).filter(Boolean), season = parts.length > 1 ? parts[0] : "", name = parts.length > 1 ? parts.slice(1).join(" ") : (parts[0] || "");
   const SK = {spring:"봄 정기공연", summer:"여름 정기공연", fall:"가을 공연", autumn:"가을 공연", winter:"겨울 정기공연"}, sk = SK[season.toLowerCase()] || "";
   const kind = ai ? (w.src ? "AI film" : "AI film · coming soon") : w.sample ? "Sample clip" : w.src ? "Live footage" : "Footage pending";
