@@ -273,11 +273,11 @@ a{color:inherit}
     <div class="tkl prices">
       <article class="tkt adv">
         <div class="tm"><span class="kk">Advance · 사전예매</span><h3>사전예매</h3><p id="tAdvNote">예매 링크는 곧 열려요. 열리면 아래 버튼이 바로 예매로 바뀌어요.</p></div>
-        <div class="tp"><b id="iAdv">₩5,000</b><a class="btn hot" id="tBtn" href="#tickets">사전예매 오픈 예정</a></div>
+        <div class="tp"><b id="iAdv"><i class="cur">₩</i>5,000</b><a class="btn hot" id="tBtn" href="#tickets">사전예매 오픈 예정</a></div>
       </article>
       <article class="tkt door">
         <div class="tm"><span class="kk">Door · 현장 구매</span><h3>현장 구매</h3><p>공연 당일 베짱이홀 입구에서 판매해요. 당일에는 현장 판매만 진행돼요.</p></div>
-        <div class="tp"><b id="iDoor">₩6,000</b><a class="btn" id="calG" href="#tickets">캘린더에 추가</a></div>
+        <div class="tp"><b id="iDoor"><i class="cur">₩</i>6,000</b><a class="btn" id="calG" href="#tickets">캘린더에 추가</a></div>
       </article>
     </div>
     <ul class="tnote">
@@ -338,11 +338,15 @@ a{color:inherit}
 .sch .pl{transform-box:fill-box;transform-origin:center;animation:pl 2s ease-out infinite}@keyframes pl{from{transform:scale(.5);opacity:1}to{transform:scale(1.6);opacity:0}}
 .mtag{position:absolute;right:10px;bottom:9px;font:500 10px/1 var(--text);color:rgba(255,255,255,.4)}
 .way.has-map .sch,.way.has-map .mtag{display:none}
-.tpin{position:relative;width:18px;height:18px}
-.tpin b{position:absolute;inset:3px;border-radius:50%;background:#2f6bff;box-shadow:0 0 0 3px #fff,0 4px 12px rgba(0,0,0,.35)}
-.tpin i{position:absolute;inset:-12px;border-radius:50%;background:rgba(47,107,255,.28);animation:tpin 2s ease-out infinite}
-@keyframes tpin{from{transform:scale(.4);opacity:1}to{transform:scale(1.3);opacity:0}}
-.tpin span{position:absolute;left:24px;top:50%;transform:translateY(-50%);padding:6px 10px;border-radius:8px;background:#0c0f0f;color:#fff;font:600 12px/1 Pretendard,sans-serif;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.tpin{position:relative;width:0;height:0;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif}
+.tpin .dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#2f6bff;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.35)}
+.tpin .halo{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:rgba(47,107,255,.25);animation:tpin 2.2s ease-out infinite}
+@keyframes tpin{from{transform:scale(.3);opacity:1}to{transform:scale(1.2);opacity:0}}
+.tpin .stem{position:absolute;left:-1px;bottom:9px;width:2px;height:16px;background:#0c0f0f;border-radius:1px}
+.tpin .tag{position:absolute;left:0;bottom:25px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:#0c0f0f;color:#fff;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+.tpin .tag i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f6bff;font:700 10px/1 "Inter Tight",sans-serif;font-style:normal;letter-spacing:-.02em;color:#fff}
+.tpin .tag b{font:700 13px/1 inherit;letter-spacing:-.02em}
+.tpin .tag small{font:500 11px/1 inherit;color:rgba(255,255,255,.6)}
 .route{list-style:none;margin:0;padding:0 clamp(6px,.8vw,12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .route li{position:relative;display:flex;flex-direction:column;gap:5px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
 .route li::before{content:"";position:absolute;left:0;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff}
@@ -665,7 +669,7 @@ body{text-rendering:optimizeLegibility;font-kerning:normal;word-break:keep-all}
 .side .tr dt{color:rgba(255,255,255,.5);font:500 13px/1.35 var(--text)}
 .side .tr dd{margin:0;text-align:left;color:#fff}
 .side .tr dd small{display:block;margin:4px 0 0;max-width:none;font:500 13px/1.45 var(--text);color:rgba(255,255,255,.55)}
-@media (min-width:701px){.tab .mapz{flex:1;min-height:260px;aspect-ratio:auto}}
+@media (min-width:701px){.side .tr{padding:21px 0}.tab{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:clamp(24px,4vw,64px)}.tab .way{grid-column:1;margin-right:0}.tab .side{grid-column:2}.tab .mapz{aspect-ratio:4/3}}
 /* ---- tickets ---- */
 .tks{padding:clamp(40px,6vw,96px) max(5vw,16px) clamp(64px,9vw,140px)}
 .tkh{margin:0 0 clamp(28px,4vw,56px);font:600 clamp(44px,7vw,120px)/.9 var(--disp);letter-spacing:-.05em}
@@ -681,7 +685,8 @@ body{text-rendering:optimizeLegibility;font-kerning:normal;word-break:keep-all}
 .tkt h3{margin:6px 0 0;font:600 clamp(24px,2.2vw,32px)/1.1 var(--text);letter-spacing:-.03em}
 .tkt p{margin:auto 0 0;padding-top:18px;font:500 14px/1.55 var(--text);color:rgba(255,255,255,.62);word-break:keep-all;max-width:26em}
 .tkt .tp{width:var(--stub);padding:clamp(22px,2.4vw,34px) clamp(16px,1.6vw,24px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;border-left:1.5px dashed rgba(255,255,255,.18)}
-.tkt .tp b{font:600 clamp(32px,3.2vw,50px)/1 var(--disp);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.tkt .tp b{display:block;font:600 clamp(32px,3.2vw,50px)/1 var(--disp);letter-spacing:-.04em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tkt .tp b .cur{font:inherit;font-style:normal;letter-spacing:0;margin-right:.2em}
 .tkt.adv .tp b{color:#8eb2ff}
 .tkt .tp .btn{width:100%;justify-content:space-between;white-space:nowrap;font-size:13px;--ink:#fff;--bg:#000}
 .tkt.adv .tp .btn{--ink:#000;--bg:#8eb2ff}
@@ -896,7 +901,7 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Apple's terms want a store link next to the artwork, so every cover carries an "Apple Music" link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v2", ART_TTL = 7 * 864e5, MISS_TTL = 864e5; /* a miss is retried the next day */
+const KA = "til.art.v3", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -912,21 +917,31 @@ const itunes = q => fetch(`https://itunes.apple.com/search?${q}`).then(r => r.ok
   const done = () => { delete window[cb]; sc.remove(); clearTimeout(tm); }, tm = setTimeout(() => { done(); no("timeout"); }, 8000);
   window[cb] = j => { done(); ok(j); }; sc.onerror = () => { done(); no("load"); };
   sc.src = `https://itunes.apple.com/search?${q}&callback=${cb}`; document.head.append(sc); }));
+/* a YouTube link carries its own thumbnail: used when Apple has no match */
+const ytThumb = l => { const m = String(l || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : ""; };
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
   artTimer = setTimeout(pumpArt, 3200); /* the API allows about 20 calls a minute */
-  const k = artKey(s), q = new URLSearchParams({term:`${s.t} ${s.a}`, entity:"song", country:"KR", limit:"8"});
-  itunes(q).then(j => {
-    const rs = Array.isArray(j.results) ? j.results : [], ta = norm(s.a), tt = norm(s.t);
-    const byA = r => { const n = norm(r.artistName); return n && (n.includes(ta) || ta.includes(n)); }, byT = r => { const n = norm(r.trackName); return n && (n.includes(tt) || tt.includes(n)); };
-    /* the Korean store often lists artists in English ("Lee Seung Yoon" for 이승윤), so an exact title match also counts */
-    const exactT = r => norm(r.trackName) === tt || norm(r.trackCensoredName) === tt;
-    const hit = rs.find(r => byA(r) && byT(r)) || rs.find(exactT) || rs.find(byA);
-    const img = hit && /^https:\/\//.test(hit.artworkUrl100 || "") ? hit.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "";
-    const url = hit && /^https:\/\//.test(hit.trackViewUrl || "") ? hit.trackViewUrl : "";
-    art[k] = img ? {img, url, ts:Date.now()} : {ts:Date.now()}; save(KA, art);
-    paintArt(k);
-  }).catch(() => {}).finally(() => artBusy.delete(k));
+  const k = artKey(s), ta = norm(s.a), tt = norm(s.t);
+  const byA = r => { const n = norm(r.artistName); return n && (n.includes(ta) || ta.includes(n)); }, byT = r => { const n = norm(r.trackName); return n && (n.includes(tt) || tt.includes(n)); };
+  /* the Korean store sometimes lists artists in English ("Lee Seung Yoon"), so an exact title match also counts */
+  const exactT = r => norm(r.trackName) === tt || norm(r.trackCensoredName) === tt;
+  const pick = rs => rs.find(r => byA(r) && byT(r)) || rs.find(exactT) || null;
+  const ask = term => itunes(new URLSearchParams({term, entity:"song", country:"KR", limit:"25"})).then(j => Array.isArray(j.results) ? j.results : []);
+  /* 1) title + artist  2) artist alone, then find the title among their songs */
+  ask(`${s.t} ${s.a}`).then(rs => { const h = pick(rs); if (h) return [h, rs.length];
+      return ask(s.a).then(rs2 => [pick(rs2) || rs.find(byA) || null, rs.length + rs2.length]); })
+    .then(([hit, n]) => {
+      let img = hit && /^https:\/\//.test(hit.artworkUrl100 || "") ? hit.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "";
+      let url = hit && /^https:\/\//.test(hit.trackViewUrl || "") ? hit.trackViewUrl : "";
+      if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; }
+      console.info(`[앨범 커버] "${s.t} - ${s.a}": 애플 결과 ${n}개, ${hit ? "찾음 → " + hit.trackName + " / " + hit.artistName : img ? "못 찾음 → 유튜브 썸네일 사용" : "못 찾음"}`);
+      art[k] = img ? {img, url, ts:Date.now()} : {ts:Date.now()}; save(KA, art);
+      paintArt(k);
+    })
+    .catch(e => { console.warn(`[앨범 커버] "${s.t} - ${s.a}": 애플 검색 요청 실패`, e);
+      const yt = ytThumb(s.link); if (yt) { art[k] = {img:yt, url:"", ts:Date.now()}; save(KA, art); paintArt(k); } })
+    .finally(() => artBusy.delete(k));
 }
 function paintArt(k) {
   const c = art[k]; if (!c || !c.img) return;
@@ -1540,7 +1555,7 @@ if (NAVER_MAP_KEY && !window.claude) {
     const map = new naver.maps.Map("naverMap", {center:pos, zoom:16, scrollWheel:false, zoomControl:false, mapDataControl:false, scaleControl:false, logoControlOptions:{position:naver.maps.Position.BOTTOM_LEFT}});
     const fail = setTimeout(() => { console.warn("NAVER Maps: 지도 타일을 받지 못했어요. 약도로 대신 보여줘요."); $("#way").classList.remove("has-map"); }, 8000);
     naver.maps.Event.once(map, "tilesloaded", () => { clearTimeout(fail); console.info("NAVER Maps: 지도 표시 완료"); });
-    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><i></i><b></b><span>베짱이홀 B1</span></div>', anchor:new naver.maps.Point(9, 9)}});
+    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><span class="halo"></span><span class="stem"></span><span class="dot"></span><span class="tag"><i>B1</i><b>베짱이홀</b></span></div>', anchor:new naver.maps.Point(0, 0)}});
   } catch (e) { console.warn("NAVER Maps: 지도 생성 실패", e); $("#way").classList.remove("has-map"); } };
   ns.onload = () => { if (window.naver && naver.maps) draw(VENUE_LL[0], VENUE_LL[1]); else console.warn("NAVER Maps: 스크립트는 받았지만 naver.maps가 없어요."); };
   ns.onerror = () => console.warn("NAVER Maps: 지도 스크립트를 불러오지 못했어요(광고 차단·네트워크).");
