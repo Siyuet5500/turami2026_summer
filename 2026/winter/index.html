@@ -901,7 +901,7 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Apple's terms want a store link next to the artwork, so every cover carries an "Apple Music" link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v4", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v5", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -912,50 +912,57 @@ function wantArt(s) {
   artBusy.add(k); artQ.push(s); if (!artTimer) pumpArt();
 }
 /* iTunes search: a normal request first; if the browser blocks it, the API's own callback form (JSONP) */
-const itunesJsonp = q => new Promise((ok, no) => {
-  const cb = "__it" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sc = document.createElement("script");
-  const done = () => { delete window[cb]; sc.remove(); clearTimeout(tm); }, tm = setTimeout(() => { done(); no("timeout"); }, 8000);
+/* ---- album art: Deezer first (keyless, square covers, Korean titles), then Apple (JP/US stores: the Korean
+   iTunes Store sells no music), then the cover of a Spotify link, then a YouTube thumbnail. ---- */
+const jsonp = (url, timeout = 8000) => new Promise((ok, no) => {
+  const cb = "__cv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sc = document.createElement("script");
+  const done = () => { delete window[cb]; sc.remove(); clearTimeout(tm); }, tm = setTimeout(() => { done(); no("timeout"); }, timeout);
   window[cb] = j => { done(); ok(j); }; sc.onerror = () => { done(); no("script blocked"); };
-  sc.src = `https://itunes.apple.com/search?${q}&callback=${cb}`; document.head.append(sc); });
-const itunes = q => itunesJsonp(q).catch(e1 => fetch(`https://itunes.apple.com/search?${q}`).then(r => r.ok ? r.json() : Promise.reject("HTTP " + r.status)).catch(e2 => Promise.reject(`${e1} / ${e2}`)));
-/* a YouTube link carries its own thumbnail: used when Apple has no match */
+  sc.src = url + (url.includes("?") ? "&" : "?") + "callback=" + cb; document.head.append(sc); });
+const itunes = q => jsonp(`https://itunes.apple.com/search?${q}`).catch(e1 => fetch(`https://itunes.apple.com/search?${q}`).then(r => r.ok ? r.json() : Promise.reject("HTTP " + r.status)).catch(e2 => Promise.reject(`${e1} / ${e2}`)));
+const deezer = q => jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=25&output=jsonp`);
+/* a YouTube link carries its own thumbnail */
 const ytThumb = l => { const m = String(l || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : ""; };
+const spotifyCover = l => /^https:\/\/open\.spotify\.com\//.test(String(l || "")) ? fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(l)}`).then(r => r.ok ? r.json() : null).then(j => j && /^https:\/\//.test(j.thumbnail_url || "") ? j.thumbnail_url : "").catch(() => "") : Promise.resolve("");
+/* live versions, compilations and archive albums are other people's records of the song, not its own cover */
+const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전설의|우리가요|복면가왕|compilation|best of|베스트|hits|모음|playlist|karaoke|instrumental|remix/i;
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
-  artTimer = setTimeout(pumpArt, 6500); /* up to 6 calls per song; the API allows about 20 calls a minute */
-  const k = artKey(s), ta = norm(s.a), tt = norm(s.t);
-  console.info(`[앨범 커버] "${s.t} - ${s.a}": 애플에서 찾는 중…`);
-  const byA = r => { const n = norm(r.artistName); return n && (n.includes(ta) || ta.includes(n)); }, byT = r => { const n = norm(r.trackName); return n && (n.includes(tt) || tt.includes(n)); };
-  /* the Korean store sometimes lists artists in English ("Lee Seung Yoon"), so an exact title match also counts */
-  const exactT = r => norm(r.trackName) === tt || norm(r.trackCensoredName) === tt;
-  const pick = rs => rs.find(r => byA(r) && byT(r)) || rs.find(exactT) || null;
-  const ask = (term, cc) => itunes(new URLSearchParams({term, entity:"song", country:cc, limit:"25"})).then(j => Array.isArray(j.results) ? j.results : []);
-  /* The Korean iTunes Store sells no music, so a KR search comes back empty: look in the Japanese and US
-     stores, which carry Korean releases. Per store: 1) title + artist  2) artist alone, then the title among their songs */
-  const STORES = ["JP", "US", "KR"];
-  let seen = 0;
-  const tryStore = i => i >= STORES.length ? Promise.resolve([null, seen]) :
-    ask(`${s.t} ${s.a}`, STORES[i]).then(rs => { seen += rs.length; const h = pick(rs); if (h) return [h, seen];
-      return ask(s.a, STORES[i]).then(rs2 => { seen += rs2.length; const h2 = pick(rs2); return h2 ? [h2, seen] : tryStore(i + 1); }); });
-  tryStore(0)
-    .then(([hit, n]) => {
-      let img = hit && /^https:\/\//.test(hit.artworkUrl100 || "") ? hit.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "";
-      /* Apple Music IDs are the same in every country: point the link at the Korean storefront */
-      let url = hit && /^https:\/\//.test(hit.trackViewUrl || "") ? hit.trackViewUrl.replace(/^https:\/\/(music|itunes)\.apple\.com\/[a-z]{2}\//, "https://music.apple.com/kr/").replace(/[?&]uo=\d+/, "") : "";
-      if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; }
-      console.info(`[앨범 커버] "${s.t} - ${s.a}": 애플 결과 ${n}개, ${hit ? "찾음 → " + hit.trackName + " / " + hit.artistName + (hit.country ? " (" + hit.country + " 스토어)" : "") : img ? "못 찾음 → 유튜브 썸네일 사용" : "못 찾음"}`);
-      art[k] = img ? {img, url, ts:Date.now()} : {ts:Date.now()}; save(KA, art);
+  artTimer = setTimeout(pumpArt, 5000);
+  const k = artKey(s), ta = norm(s.a), tt = norm(s.t), tag = `[앨범 커버] "${s.t} - ${s.a}"`;
+  console.info(`${tag}: 찾는 중…`);
+  const sameA = n => { n = norm(n); return !!n && (n === ta || n.includes(ta) || ta.includes(n)); };
+  const sameT = n => { n = norm(n); return !!n && (n === tt || (n.length > 2 && (n.includes(tt) || tt.includes(n)))); };
+  const exactT = n => norm(n) === tt;
+  /* score a candidate: right title and artist first, originals over live/compilation records, popular/older first */
+  const score = c => (exactT(c.title) ? 40 : sameT(c.title) ? 20 : -999) + (sameA(c.artist) ? 30 : 0) + (NOT_ORIGINAL.test(c.album + " " + c.title) ? -45 : 0) + (c.various ? -15 : 0) + c.bonus;
+  const best = list => { const r = list.filter(c => score(c) > 0).sort((x, y) => score(y) - score(x)); return r[0] && score(r[0]) >= 40 ? r[0] : null; };
+  const fromDeezer = q => deezer(q).then(j => (j && Array.isArray(j.data) ? j.data : []).map((d, i) => ({src:"Deezer", title:d.title, artist:d.artist && d.artist.name, album:(d.album && d.album.title) || "", various:false,
+    img:d.album && (d.album.cover_xl || d.album.cover_big) || "", url:/^https:\/\//.test(d.link || "") ? d.link : "", bonus:Math.max(0, 10 - i) }))).catch(() => []);
+  const fromApple = (term, cc) => itunes(new URLSearchParams({term, entity:"song", country:cc, limit:"25"})).then(j => (Array.isArray(j.results) ? j.results : []).map(r => ({src:"Apple Music", title:r.trackName, artist:r.artistName, album:r.collectionName || "",
+    various:/various/i.test(r.collectionArtistName || ""), img:/^https:\/\//.test(r.artworkUrl100 || "") ? r.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "",
+    url:/^https:\/\//.test(r.trackViewUrl || "") ? r.trackViewUrl.replace(/^https:\/\/(music|itunes)\.apple\.com\/[a-z]{2}\//, "https://music.apple.com/kr/").replace(/[?&]uo=\d+/, "") : "",
+    bonus:r.releaseDate ? Math.max(0, 8 - (new Date(r.releaseDate).getFullYear() - 2000) / 4) : 0 }))).catch(() => []);
+  const steps = [() => fromDeezer(`artist:"${s.a}" track:"${s.t}"`), () => fromDeezer(`${s.t} ${s.a}`), () => fromDeezer(s.t),
+    () => fromApple(`${s.t} ${s.a}`, "JP"), () => fromApple(s.a, "JP"), () => fromApple(`${s.t} ${s.a}`, "US")];
+  let n = 0;
+  const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; const h = best(list); return h && h.img ? h : run(i + 1); });
+  run(0).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
+    .then(hit => {
+      let img = hit ? hit.img : "", url = hit ? hit.url : "", src = hit ? hit.src : "";
+      if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; src = "YouTube"; }
+      console.info(`${tag}: 후보 ${n}개, ${hit ? `찾음 → ${hit.src}${hit.title ? ` · ${hit.title} / ${hit.artist} · ${hit.album}` : ""}` : img ? "못 찾음 → 유튜브 썸네일 사용" : "못 찾음"}`);
+      art[k] = img ? {img, url, src, ts:Date.now()} : {ts:Date.now()}; save(KA, art);
       paintArt(k);
     })
-    .catch(e => { console.warn(`[앨범 커버] "${s.t} - ${s.a}": 애플 검색 요청 실패`, e);
-      const yt = ytThumb(s.link); if (yt) { art[k] = {img:yt, url:"", ts:Date.now()}; save(KA, art); paintArt(k); } })
+    .catch(e => console.warn(`${tag}: 검색 실패`, e))
     .finally(() => artBusy.delete(k));
 }
 function paintArt(k) {
   const c = art[k]; if (!c || !c.img) return;
   document.querySelectorAll("#allL li").forEach(li => { if (li.dataset.k === k) { const th = li.querySelector(".th"); if (th) th.setAttribute("style", `background-image:url('${String(c.img).replace(/'/g, "")}')`); } });
   board.querySelectorAll(".card").forEach(el => { if (el.dataset.k !== k) return; const cv = el.querySelector(".cv"); if (!cv.querySelector("img")) { const im = new Image(); im.alt = ""; im.decoding = "async"; im.onload = () => im.classList.add("ok"); im.onerror = () => im.remove(); im.src = c.img; cv.prepend(im); }
-    const lk = el.querySelector(".lk"); if (c.url && !lk.querySelector(".am")) lk.insertAdjacentHTML("afterbegin", `<a class="go am" href="${esc(c.url)}">Apple Music ↗</a>`); });
+    const lk = el.querySelector(".lk"); if (c.url && !lk.querySelector(".am")) lk.insertAdjacentHTML("afterbegin", `<a class="go am" href="${esc(c.url)}">${esc(c.src || "Apple Music")} ↗</a>`); });
 }
 const phone = () => innerWidth < 700;
 function layout(list) {
