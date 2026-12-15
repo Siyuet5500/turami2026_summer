@@ -898,10 +898,10 @@ const all = () => pool().filter(s => s && s.t && !HIDDEN.has(s.id) && !badText(s
 const hashN = str => { let h = 2166136261; for (const ch of str) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 + (h >> 8) % 60, x2 = 30 + (h >> 16) % 50; return `radial-gradient(70% 60% at ${x}% ${y}%,#a7b4b1,transparent 70%),radial-gradient(50% 50% at ${x2}% 85%,#2c4c4d,transparent),#000d0e`; };
 /* album art: looked up by song + artist in Apple's public iTunes Search API, cached per browser.
-   Apple's terms want a store link next to the artwork, so every cover carries an "Apple Music" link.
+   Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v6", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v7", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -974,8 +974,7 @@ function pumpArt() {
 function paintArt(k) {
   const c = art[k]; if (!c || !c.img) return;
   document.querySelectorAll("#allL li").forEach(li => { if (li.dataset.k === k) { const th = li.querySelector(".th"); if (th) th.setAttribute("style", `background-image:url('${String(c.img).replace(/'/g, "")}')`); } });
-  board.querySelectorAll(".card").forEach(el => { if (el.dataset.k !== k) return; const cv = el.querySelector(".cv"); if (!cv.querySelector("img")) { const im = new Image(); im.alt = ""; im.decoding = "async"; im.onload = () => im.classList.add("ok"); im.onerror = () => im.remove(); im.src = c.img; cv.prepend(im); }
-    const lk = el.querySelector(".lk"); if (c.url && !lk.querySelector(".am")) lk.insertAdjacentHTML("afterbegin", `<a class="go am" href="${esc(c.url)}">${esc(c.src || "Apple Music")} ↗</a>`); });
+  board.querySelectorAll(".card").forEach(el => { if (el.dataset.k !== k) return; const cv = el.querySelector(".cv"); if (!cv.querySelector("img")) { const im = new Image(); im.alt = ""; im.decoding = "async"; im.onload = () => im.classList.add("ok"); im.onerror = () => im.remove(); im.src = c.img; cv.prepend(im); } });
 }
 const phone = () => innerWidth < 700;
 function layout(list) {
