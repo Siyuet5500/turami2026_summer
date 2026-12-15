@@ -901,13 +901,18 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v8", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v9", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const artQ = [], artBusy = new Set(); let artTimer = 0;
+/* the cover a song should show: one the admin set, one saved on the song, or none yet ("none" = keep the pattern) */
+const fixedArt = s => { let ov = ""; try { ov = CFG && CFG.covers && CFG.covers[s.id]; } catch (e) {} /* CFG is declared further down */ if (ov === "none") return "none"; if (ov) return ov; return s.art || ""; };
 function wantArt(s) {
-  const k = artKey(s), c = art[k];
+  const k = artKey(s), f = fixedArt(s);
+  if (f === "none") return;
+  if (f) { art[k] = {img:f, url:"", src:"", ts:Date.now()}; paintArt(k); return; }
+  const c = art[k];
   if ((c && Date.now() - c.ts < (c.img ? ART_TTL : MISS_TTL)) || artBusy.has(k)) return;
   artBusy.add(k); artQ.push(s); if (!artTimer) pumpArt();
 }
@@ -939,6 +944,19 @@ const sameArtist = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) ret
   /* 이/리 surnames are written Lee/Yi/Rhee in Latin letters */
   return ps.some(p => qs.some(q => p && q && [p, "l" + p].some(v => v === q || ("l" + q) === v || (v.length > 3 && q.length > 3 && (v.includes(q) || q.includes(v)))))); };
 const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전설의|우리가요|복면가왕|compilation|best of|베스트|hits|모음|playlist|karaoke|instrumental|remix/i;
+/* YouTube "Topic" channels (e.g. "잔나비 - Topic") carry the official audio of a release, titled in Korean exactly
+   as on Melon, with the album cover as thumbnail: the most precise source. Searched once per song (100 a day free);
+   the result is saved on the song in Firebase so no other visitor searches it again. */
+const YT_KEY = "AIzaSyCvuhN3GVmF_iReUFzVTM37ckjnG3ojgOE";
+const ytTopic = s => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"15", regionCode:"KR", relevanceLanguage:"ko", q:`${s.a} ${s.t}`, key:YT_KEY})}`)
+  .then(r => r.ok ? r.json() : r.json().then(j => Promise.reject((j.error && j.error.message) || "HTTP " + r.status), () => Promise.reject("HTTP " + r.status)))
+  .then(j => { const tt = norm(s.t), items = Array.isArray(j.items) ? j.items : [];
+    const dec = x => { const d = document.createElement("textarea"); d.innerHTML = x; return d.value; };
+    const hit = items.find(it => { const sn = it.snippet || {}, m = dec(sn.channelTitle || "").match(/^(.+?)\s+-\s+Topic$/i); if (!m || !sameArtist(m[1], s.a)) return false;
+      const t = norm(dec(sn.title || "")); return t === tt || (tt.length > 1 && t.startsWith(tt)); });
+    const th = hit && hit.snippet.thumbnails; const url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
+    return {url:/^https:\/\/i\.ytimg\.com\//.test(url) ? url : "", n:items.length}; });
+const saveArt = (s, url) => { if (FS && s.id && !/^s\d+$/.test(s.id)) FS.updateDoc(FS.doc(FS.db, "songs", s.id), {art:url}).catch(() => {}); };
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
   artTimer = setTimeout(pumpArt, 5000);
@@ -963,7 +981,12 @@ function pumpArt() {
     () => fromApple(`${s.t} ${s.a}`, "JP"), () => fromApple(s.a, "JP"), () => fromApple(`${s.t} ${s.a}`, "US")];
   let n = 0; const all = [];
   const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
-  run(0).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
+  /* YouTube first, once per song (a song already checked carries "art", even if empty) */
+  const yt = ONSITE && YT_KEY && FS && typeof s.art !== "string" ? ytTopic(s).then(r => { saveArt(s, r.url); s.art = r.url;
+      console.info(`${tag}: 유튜브 Topic 검색 결과 ${r.n}개, ${r.url ? "찾음" : "공식 음원 없음"}`);
+      return r.url ? {src:"YouTube", img:r.url, url:"", title:s.t, artist:s.a, album:"Topic"} : null; })
+    .catch(e => { console.warn(`${tag}: 유튜브 검색 실패 — ${e}`); return null; }) : Promise.resolve(null);
+  yt.then(h => h || run(0)).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
     .then(hit => {
       let img = hit ? hit.img : "", url = hit ? hit.url : "", src = hit ? hit.src : "";
       if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; src = "YouTube"; }
@@ -1009,7 +1032,7 @@ function render() {
       <div class="cr"><span class="who">@${esc(s.n || "익명")}</span><button class="like" type="button" aria-pressed="${liked.has(s.id)}" aria-label="공감: ${esc(s.t)}">♥ ${s.likes}</button></div>
       <div class="lk">${link}</div></article>`;
   }).join("");
-  list.forEach(s => { const k = artKey(s); if (art[k] && art[k].img) paintArt(k); else wantArt(s); });
+  list.forEach(s => { const k = artKey(s), f = fixedArt(s); if (f === "none") return; if (f || !(art[k] && art[k].img)) wantArt(s); else paintArt(k); });
   renderAll(full, rankOf);
   $("#rank").innerHTML = full.slice(0, 8).map((s, i) => `<li><span>${String(i + 1).padStart(2, "0")}</span><span>${esc(s.t)} <em>${esc(s.a)}</em></span><b>♥ ${s.likes}</b></li>`).join("");
 }
@@ -1017,14 +1040,14 @@ board.addEventListener("click", e => {
   const b = e.target.closest(".like"); if (!b) return;
   toggleLike(b.closest(".card").dataset.id);
 });
-const thumbOf = s => { const c = art[artKey(s)]; return c && c.img ? `background-image:url('${String(c.img).replace(/'/g, "")}')` : `background:${cover(s)}`; };
+const thumbOf = s => { const f = fixedArt(s), c = f === "none" ? null : f ? {img:f} : art[artKey(s)]; return c && c.img ? `background-image:url('${String(c.img).replace(/'/g, "")}')` : `background:${cover(s)}`; };
 function renderAll(full, rankOf) {
   const q = $("#allQ").value.trim().toLowerCase();
   let L = q ? full.filter(s => (s.t + " " + s.a + " " + (s.n || "")).toLowerCase().includes(q)) : full.slice();
   if (allSort === "new") L.sort((a, b) => (b.ts || 0) - (a.ts || 0) || rankOf.get(a.id) - rankOf.get(b.id));
   $("#allN").textContent = ONSITE && window.__songTotal ? Math.max(window.__songTotal, full.length) : full.length;
   $("#allL").innerHTML = L.slice(0, allShown).map(s => `<li class="${isMine(s.id) ? "me" : ""}" data-id="${esc(s.id)}" data-k="${esc(artKey(s))}"><span>${String(rankOf.get(s.id) + 1).padStart(2, "0")}</span><i class="th" style="${thumbOf(s)}"></i><span class="ta"><b>${esc(s.t)}</b><em>${esc(s.a)}</em></span><small>@${esc(s.n || "익명")}</small><button class="like" type="button" aria-pressed="${liked.has(s.id)}" aria-label="공감: ${esc(s.t)}">♥ ${s.likes}</button></li>`).join("");
-  L.slice(0, allShown).forEach(s => { const k = artKey(s); if (!(art[k] && art[k].img)) wantArt(s); });
+  L.slice(0, allShown).forEach(s => { const k = artKey(s); if (fixedArt(s) || !(art[k] && art[k].img)) wantArt(s); });
   $("#allMore").hidden = L.length <= allShown && (!ONSITE || q || window.__allIn !== false);
   $("#allMsg").textContent = q && !L.length ? "찾는 곡이 없어요. 위에서 직접 공유해 보세요." : "";
 }
