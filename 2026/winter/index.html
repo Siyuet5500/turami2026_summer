@@ -18,6 +18,7 @@
 <meta property="og:image:alt" content="TU IT LOUD, TURAMI winter concert, 23 January 2027, Bejjangi Hall">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.deezer.com"><link rel="preconnect" href="https://e-cdns-images.dzcdn.net"><link rel="dns-prefetch" href="https://cdn-images.dzcdn.net"><link rel="dns-prefetch" href="https://itunes.apple.com"><link rel="dns-prefetch" href="https://is1-ssl.mzstatic.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -487,6 +488,8 @@ a{color:inherit}
 .share .pk-i{margin:0;justify-self:auto}
 .pk-i i{position:relative;display:block;width:104px;height:104px;border-radius:10px;background:#d9dbd9 center/cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:box-shadow .2s,transform .2s}
 .pk-i:hover i{transform:translateY(-2px)}
+.pk-i.sk{pointer-events:none}.pk-i.sk i,.pk-i.sk b,.pk-i.sk small{background:#e3e5e3;border-radius:6px;animation:pkp 1.1s ease-in-out infinite alternate}.pk-i.sk b{height:12px;width:80%}.pk-i.sk small{height:10px;width:60%}.pk-i.sk i{box-shadow:none}
+@keyframes pkp{to{opacity:.45}}
 .pk-i[aria-selected=true] i{box-shadow:0 0 0 3px var(--ink)}
 .pk-i[aria-selected=true] i::after{content:"✓";position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:700 12px/22px var(--text);text-align:center}
 .pk-i b{font:600 12px/1.25 var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
@@ -981,7 +984,13 @@ const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전�
    the result is saved on the song in Firebase so no other visitor searches it again. */
 const ART_VER = 15;
 const YT_KEY = "AIzaSyCvuhN3GVmF_iReUFzVTM37ckjnG3ojgOE";
-const ytSearch = q => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"25", regionCode:"KR", relevanceLanguage:"ko", q, key:YT_KEY})}`)
+/* the YouTube allowance (about 100 searches a day for the whole site) runs out at the same moment for everyone:
+   once it answers "quota", this browser stops asking until the allowance resets (midnight in California) */
+const ytDay = () => { try { return new Date().toLocaleDateString("en-CA", {timeZone:"America/Los_Angeles"}); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+let ytOut = load("til.ytq", "") === ytDay();
+const isQuota = e => /quota/i.test(String(e || ""));
+const ytSearch = q => ytOut ? Promise.reject("quota (오늘 한도 소진)") : ytSearch0(q).catch(e => { if (isQuota(e)) { ytOut = true; save("til.ytq", ytDay()); } return Promise.reject(e); });
+const ytSearch0 = q => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"25", regionCode:"KR", relevanceLanguage:"ko", q, key:YT_KEY})}`)
   .then(r => r.ok ? r.json() : r.json().then(j => Promise.reject((j.error && j.error.message) || "HTTP " + r.status), () => Promise.reject("HTTP " + r.status)))
   .then(j => Array.isArray(j.items) ? j.items : []);
 const decH = x => { const d = document.createElement("textarea"); d.innerHTML = x; return d.value; };
@@ -1010,7 +1019,6 @@ const ytTopic = s => { const tt = norm(s.t), seen = [], ra = /[가-힣]/.test(s.
       return /^https:\/\/i\.ytimg\.com\//.test(url) ? url : ""; }); };
   return ytSearch(`${s.a} ${s.t} topic`).then(pick)
     .then(u => u || ytSearch(`"${s.t}" ${s.a} "Provided to YouTube"`).then(pick))
-    .then(u => u || !ra ? u : ytSearch(`${ra} ${s.t} topic`).then(pick))
     .then(url => ({url, n:seen.length, seen})); };
 const saveArt = (s, url) => { if (FS && s.id && !/^s\d+$/.test(s.id)) FS.updateDoc(FS.doc(FS.db, "songs", s.id), {cover:url}).catch(e => console.warn("[앨범 커버] 저장 실패(Firestore 규칙 확인)", e && e.code)); };
 function pumpArt() {
@@ -1037,14 +1045,17 @@ function pumpArt() {
     () => fromApple(`${s.t} ${s.a}`, "JP"), () => fromApple(s.a, "JP"), () => fromApple(`${s.t} ${s.a}`, "US")];
   let n = 0; const all = [];
   const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
-  /* YouTube first, once per song (a song already checked carries "art", even if empty) */
-  /* a miss is stored as "miss:<version>"; when the search gets better (ART_VER goes up) every old miss is tried once more */
+  /* Deezer and Apple first (free, no daily limit). YouTube only when neither has this artist's song, once per song.
+     A miss is stored as "miss:<version>"; a song skipped because the day's YouTube allowance ran out is not tried again. */
   const missV = /^miss:(\d+)$/.exec(s.cover || ""), tried = /^https:/.test(s.cover || "") || (missV && +missV[1] >= ART_VER);
-  const yt = ONSITE && YT_KEY && FS && !tried ? ytTopic(s).then(r => { const v = r.url || `miss:${ART_VER}`; saveArt(s, v); s.cover = v;
+  const canSave = ONSITE && FS && !/^https:/.test(s.cover || "");
+  const viaYt = () => !(ONSITE && YT_KEY && FS && !tried) ? Promise.resolve(null) : ytTopic(s).then(r => { const v = r.url || `miss:${ART_VER}`; saveArt(s, v); s.cover = v;
       console.info(`${tag}: 유튜브 검색 결과 ${r.n}개, ${r.url ? "공식 음원(Topic) 찾음 · " + r.seen.filter(x => x.startsWith("[Topic]")).join(" | ") : "공식 음원 없음 · 본 채널/제목: " + r.seen.slice(0, 10).join(" | ")}`);
       return r.url ? {src:"YouTube", img:r.url, url:"", title:s.t, artist:s.a, album:"Topic"} : null; })
-    .catch(e => { console.warn(`${tag}: 유튜브 검색 실패 — ${e}`); return null; }) : Promise.resolve(null);
-  yt.then(h => h || run(0)).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
+    .catch(e => { if (isQuota(e)) { saveArt(s, `miss:${ART_VER}`); s.cover = `miss:${ART_VER}`; console.warn(`${tag}: 오늘 유튜브 검색 한도를 다 써서 건너뜀(다시 찾지 않음)`); }
+      else console.warn(`${tag}: 유튜브 검색 실패 — ${e}`); return null; });
+  run(0).then(h => { if (h && canSave && COVER_OK.test(h.img)) { saveArt(s, h.img); s.cover = h.img; } return h || viaYt(); })
+    .then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
     .then(hit => {
       let img = hit ? hit.img : "", url = hit ? hit.url : "", src = hit ? hit.src : "";
       if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; src = "YouTube"; }
@@ -1148,41 +1159,70 @@ board.addEventListener("pointerup", endDrag); board.addEventListener("pointercan
 const COVER_OK = /^https:\/\/((e-)?cdns?-images\.dzcdn\.net|is\d-ssl\.mzstatic\.com|i\.ytimg\.com)\/\S+$/;
 let pickCover = "", pickNo = false, pickQ = 0, pickTimer = 0, pickYtUsed = "";
 const pkRow = $("#pkRow"), pkS = $("#pkS");
-const pkItem = c => `<button type="button" class="pk-i" role="option" aria-selected="${c.img === pickCover}" data-img="${esc(c.img)}"><i style="background-image:url('${esc(c.img).replace(/'/g, "")}')"></i><b>${esc(c.title || "")}</b><small>${esc(c.artist || "")}${c.album ? " · " + esc(c.album) : ""}</small></button>`;
-const pkShow = list => { pkRow.innerHTML = list.map(pkItem).join(""); };
+const pkItem = c => `<button type="button" class="pk-i" role="option" aria-selected="${c.img === pickCover}" data-img="${esc(c.img)}"><i style="background-image:url('${esc(c.th || c.img).replace(/'/g, "")}')"></i><b>${esc(c.title || "")}</b><small>${esc(c.artist || "")}${c.album ? " · " + esc(c.album) : ""}</small></button>`;
+const pkSk = n => Array.from({length:n}, () => '<span class="pk-i sk" aria-hidden="true"><i></i><b></b><small></small></span>').join("");
+const pkShow = (list, more) => { pkRow.innerHTML = list.map(pkItem).join("") + (more ? pkSk(Math.max(2, 6 - list.length)) : ""); };
 let pkList = [];
+/* small pictures for the list, the big one is what gets saved; answers are kept per search so retyping is instant */
+const pkCache = new Map();
+const pkDz = qq => pkCache.get("d" + qq) || pkCache.set("d" + qq, jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(qq)}&limit=15&output=jsonp`, 5000)
+  .then(j => (j && Array.isArray(j.data) ? j.data : []).map(d => ({title:d.title, artist:d.artist && d.artist.name, album:(d.album && d.album.title) || "",
+    img:d.album && (d.album.cover_xl || d.album.cover_big) || "", th:d.album && (d.album.cover_medium || "")}))).catch(() => { pkCache.delete("d" + qq); return []; })).get("d" + qq);
+const pkAp = qq => pkCache.get("a" + qq) || pkCache.set("a" + qq, jsonp(`https://itunes.apple.com/search?${new URLSearchParams({term:qq, entity:"song", country:"JP", limit:"15"})}`, 5000)
+  .then(j => (Array.isArray(j.results) ? j.results : []).map(r => { const u = /^https:\/\//.test(r.artworkUrl100 || "") ? r.artworkUrl100 : "";
+    return {title:r.trackName, artist:r.artistName, album:r.collectionName || "", img:u && u.replace(/\/\d+x\d+bb\./, "/600x600bb."), th:u && u.replace(/\/\d+x\d+bb\./, "/200x200bb.")}; })).catch(() => { pkCache.delete("a" + qq); return []; })).get("a" + qq);
 function pickSearch() {
+  clearTimeout(pickTimer); pickTimer = 0;
   const t = $("#sT").value.trim(), a = $("#sA").value.trim(), q = ++pickQ;
-  $("#pick").hidden = !(t && a); if (!t || !a) return;
-  pkS.textContent = "후보를 찾는 중…";
-  const ra = /[\uAC00-\uD7A3]/.test(a) ? romanize(a) : "";
-  const tt = norm(t);
-  const dz = qq => deezer(qq).then(j => (j && Array.isArray(j.data) ? j.data : []).map(d => ({src:"Deezer", title:d.title, artist:d.artist && d.artist.name, album:(d.album && d.album.title) || "", img:d.album && (d.album.cover_xl || d.album.cover_big) || ""}))).catch(() => []);
-  const ap = qq => itunes(new URLSearchParams({term:qq, entity:"song", country:"JP", limit:"15"})).then(j => (Array.isArray(j.results) ? j.results : []).map(r => ({src:"Apple", title:r.trackName, artist:r.artistName, album:r.collectionName || "",
-    img:/^https:\/\//.test(r.artworkUrl100 || "") ? r.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : ""}))).catch(() => []);
-  Promise.all([dz(`${t} ${a}`), ra ? dz(`${t} ${ra}`) : [], dz(t), ap(`${t} ${a}`)]).then(groups => {
-    if (q !== pickQ) return;
+  $("#pick").hidden = !(t || a);
+  if (!t || !a) { pkList = []; pkRow.innerHTML = ""; pkS.textContent = t ? "아티스트도 적으면 후보가 나와요" : "곡 제목도 적으면 후보가 나와요"; return; }
+  const ra = /[\uAC00-\uD7A3]/.test(a) ? romanize(a) : "", tt = norm(t);
+  const sc = c => (sameArtist(c.artist || "", a) ? 4 : 0) + (norm(c.title || "") === tt ? 2 : (norm(c.title || "").includes(tt) || tt.includes(norm(c.title || "")) ? 1 : 0)) - (NOT_ORIGINAL.test(c.album + " " + c.title) ? 2 : 0);
+  const jobs = [pkDz(`${t} ${a}`), pkAp(`${t} ${a}`), ra ? pkDz(`${t} ${ra}`) : null, pkDz(t)].filter(Boolean);
+  const got = []; let left = jobs.length;
+  pkS.textContent = "후보를 찾는 중…"; pkShow([], true);
+  /* show each answer as soon as it lands, best matches first */
+  jobs.forEach(j => j.then(list => {
+    if (q !== pickQ) return; got.push(...list); left--;
     const seen = new Set(), all = [];
-    groups.flat().forEach(c => { if (!c.img || !COVER_OK.test(c.img) || seen.has(c.img)) return; seen.add(c.img); all.push(c); });
-    /* likely matches first: same artist, same title, not a live/compilation record */
-    const sc = c => (sameArtist(c.artist || "", a) ? 4 : 0) + (norm(c.title || "") === tt ? 2 : (norm(c.title || "").includes(tt) || tt.includes(norm(c.title || "")) ? 1 : 0)) - (NOT_ORIGINAL.test(c.album + " " + c.title) ? 2 : 0);
+    got.forEach(c => { if (!c.img || !COVER_OK.test(c.img) || seen.has(c.img)) return; seen.add(c.img); all.push(c); });
     pkList = all.sort((x, y) => sc(y) - sc(x)).slice(0, 12);
-    pkShow(pkList);
-    pkS.textContent = pkList.length ? "맞는 앨범 커버를 눌러 골라 주세요" : "후보가 없어요. 유튜브에서 더 찾거나 고르지 않고 올려 주세요";
-  });
+    pkShow(pkList, left > 0);
+    pkS.textContent = left ? (pkList.length ? "맞는 앨범 커버를 눌러 골라 주세요 · 더 찾는 중…" : "후보를 찾는 중…")
+      : pkList.length ? "맞는 앨범 커버를 눌러 골라 주세요" : "후보가 없어요. 유튜브에서 더 찾거나 고르지 않고 올려 주세요";
+  }));
 }
-["#sT", "#sA"].forEach(id => $(id).addEventListener("input", () => { pickCover = ""; pickNo = false; $("#pkNo").setAttribute("aria-pressed", "false"); clearTimeout(pickTimer); pickTimer = setTimeout(pickSearch, 550); }));
+["#sT", "#sA"].forEach(id => { $(id).addEventListener("input", () => { pickCover = ""; pickNo = false; $("#pkNo").setAttribute("aria-pressed", "false"); clearTimeout(pickTimer); pickTimer = setTimeout(pickSearch, 350); });
+  /* leaving the field or pressing Enter searches at once */
+  $(id).addEventListener("change", () => { if (pickTimer) pickSearch(); }); });
 pkRow.addEventListener("click", e => { const b = e.target.closest(".pk-i"); if (!b) return; pickCover = pickCover === b.dataset.img ? "" : b.dataset.img; pickNo = false;
   $("#pkNo").setAttribute("aria-pressed", "false"); pkRow.querySelectorAll(".pk-i").forEach(x => x.setAttribute("aria-selected", x.dataset.img === pickCover)); });
 $("#pkNo").addEventListener("click", e => { pickNo = !pickNo; e.currentTarget.setAttribute("aria-pressed", pickNo); if (pickNo) { pickCover = ""; pkRow.querySelectorAll(".pk-i").forEach(x => x.setAttribute("aria-selected", "false")); } });
 /* YouTube costs from a small daily allowance: only on request, once per song typed */
+/* one visitor's YouTube search is kept in Firebase (ytcache), so the same song never spends the allowance twice */
+const pkHash = x => { let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x5bd1e995; for (const ch of x) { const c = ch.codePointAt(0); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822507) >>> 0; }
+  return "y" + h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0"); };
+const pkFromCache = d => { const ids = d.ids ? String(d.ids).split(",") : [], nm = String(d.names || "").split("\n");
+  return ids.map((id, i) => { const [title = "", artist = ""] = (nm[i] || "").split("\t"); return {src:"YouTube", title, artist, album:"", img:`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}; })
+    .filter(c => !badText(c.title, c.artist, "")); };
 $("#pkYt").addEventListener("click", e => { const t = $("#sT").value.trim(), a = $("#sA").value.trim(), key = norm(t + a), b = e.currentTarget;
-  if (!t || !a || !YT_KEY) return; if (pickYtUsed === key) return; pickYtUsed = key; b.disabled = true; pkS.textContent = "유튜브에서 찾는 중…";
-  ytSearch(`${a} ${t} topic`).then(items => { const extra = items.filter(it => /-\s*(topic|주제)$/i.test(decH((it.snippet || {}).channelTitle || ""))).map(it => { const sn = it.snippet, th = sn.thumbnails || {};
-      return {src:"YouTube", title:decH(sn.title || ""), artist:decH(sn.channelTitle || "").replace(/\s*-\s*(topic|주제)$/i, ""), album:"", img:(th.high && th.high.url) || (th.medium && th.medium.url) || ""}; })
-      .filter(c => COVER_OK.test(c.img) && !pkList.some(x => x.img === c.img));
-    pkList = [...extra, ...pkList]; pkShow(pkList); pkS.textContent = extra.length ? `유튜브 공식 음원 ${extra.length}개를 앞에 추가했어요` : "유튜브에서도 공식 음원을 찾지 못했어요"; })
-    .catch(() => { pkS.textContent = "유튜브 검색에 실패했어요"; b.disabled = false; pickYtUsed = ""; }); });
+  if (!t || !a || !YT_KEY) return; if (pickYtUsed === key) return;
+  if (ytOut) { pkS.textContent = "오늘 유튜브 검색 한도를 다 썼어요. 위 후보에서 고르거나 고르지 않고 올려 주세요"; return; }
+  pickYtUsed = key; b.disabled = true; pkS.textContent = "유튜브에서 찾는 중…";
+  const id = pkHash(norm(a) + "|" + norm(t)), ref = FS && FS.getDoc ? FS.doc(FS.db, "ytcache", id) : null;
+  const cached = ref ? FS.getDoc(ref).then(d => d.exists() ? d.data() : null).catch(() => null) : Promise.resolve(null);
+  cached.then(c => c ? pkFromCache(c) : ytSearch(`${a} ${t} topic`).then(items => {
+      const found = []; const seen = new Set();
+      items.forEach(it => { const sn = it.snippet || {}, vid = it.id && it.id.videoId; const ch = decH(sn.channelTitle || "");
+        if (!vid || !/^[A-Za-z0-9_-]{11}$/.test(vid) || !/-\s*(topic|주제)$/i.test(ch) || seen.has(vid) || found.length >= 10) return; seen.add(vid);
+        found.push({src:"YouTube", title:decH(sn.title || "").replace(/[\t\n]/g, " ").slice(0, 70), artist:ch.replace(/\s*-\s*(topic|주제)$/i, "").replace(/[\t\n]/g, " ").slice(0, 50), album:"", img:`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`, vid}); });
+      if (ref && FS.setDoc) { let names = found.map(c => c.title + "\t" + c.artist); while (names.join("\n").length > 1500) names.pop();
+        FS.setDoc(ref, {ids:found.slice(0, names.length).map(c => c.vid).join(","), names:names.join("\n"), ts:Date.now()}).catch(() => {}); }
+      return found; }))
+    .then(list => { const extra = list.filter(c => COVER_OK.test(c.img) && !pkList.some(x => x.img === c.img));
+      pkList = [...extra, ...pkList]; pkShow(pkList); pkS.textContent = extra.length ? `유튜브 공식 음원 ${extra.length}개를 앞에 추가했어요` : "유튜브에서도 공식 음원을 찾지 못했어요"; })
+    .catch(err => { b.disabled = false; pickYtUsed = "";
+      pkS.textContent = isQuota(err) ? "오늘 유튜브 검색 한도를 다 썼어요. 위 후보에서 고르거나 고르지 않고 올려 주세요" : "유튜브 검색에 실패했어요"; }); });
 const pickReset = () => { pickCover = ""; pickNo = false; pkList = []; pkRow.innerHTML = ""; $("#pick").hidden = true; $("#pkYt").disabled = false; pickYtUsed = ""; $("#pkNo").setAttribute("aria-pressed", "false"); };
 $("#share").addEventListener("submit", e => {
   e.preventDefault();
@@ -1904,7 +1944,7 @@ if (ONSITE) (async () => {
     /* visit statistics (Google Analytics). An ad blocker simply stops this part; the site keeps working. */
     import(V + "firebase-analytics.js").then(A => A.isSupported().then(ok => { if (!ok) return; const an = A.getAnalytics(app);
       window.__ga = (name, params) => { try { A.logEvent(an, name, params || {}); } catch (e) {} }; })).catch(() => {});
-    FS = {db, doc:F.doc, collection:F.collection, addDoc:F.addDoc, updateDoc:F.updateDoc, increment:F.increment};
+    FS = {db, doc:F.doc, collection:F.collection, addDoc:F.addDoc, updateDoc:F.updateDoc, increment:F.increment, getDoc:F.getDoc, setDoc:F.setDoc};
     F.onSnapshot(F.doc(db, "site", "config"), sn => { if (sn.exists()) useCfg(sn.data(), true); }, () => {});
     F.onSnapshot(F.doc(db, "site", "live"), sn => { if (sn.exists()) useLive(sn.data(), true); }, () => {});
     let top = [], recent = [], topN = 0, offTop = null;
