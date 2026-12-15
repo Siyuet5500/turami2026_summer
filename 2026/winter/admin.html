@@ -73,6 +73,11 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 .song{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .song b{flex:1;font-weight:600}.song b em{font-style:normal;font-weight:400;color:var(--dim);margin-left:8px}
 .song.off b{opacity:.4;text-decoration:line-through}
+.song .ed{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 0 4px;border-top:1px solid var(--line);margin-top:4px}
+.song .ed label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--dim)}
+.song .ed .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.song .ed .acts small{font-size:12px;color:var(--dim)}
+@media (max-width:640px){.song .ed{grid-template-columns:1fr}}
 .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
 .lb{min-height:72px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;font-weight:700;font-size:17px;display:grid;gap:4px}
 .lb small{font-weight:500;font-size:12px;color:var(--dim)}
@@ -258,18 +263,18 @@ $("#mRows").addEventListener("click", listOps(() => C.members, drawMembers));
 $("#mAdd").addEventListener("click", () => { C.members.push({name:"", part:"", team:"", quote:""}); drawMembers(); dirty(); $("#mRows .row:last-child input").focus(); });
 
 /* songs: the samples plus what this browser has pinned (the live site will list every visitor's) */
-let sFilter = "all", sShown = 30;
-const localSongs = () => { if (sRemote) return sRemote.map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", x.likes || 0, x.cover]); try { const m = JSON.parse(localStorage.getItem("til.songs.v1")); return Array.isArray(m) ? m.filter(x => x && x.id).map(x => [x.id, x.t, x.a, x.n || "익명", "visitor"]) : []; } catch (e) { return []; } };
+let sFilter = "all", sShown = 30, sEdit = "";
+const localSongs = () => { if (sRemote) return sRemote.map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", x.likes || 0, x.cover, x.link || ""]); try { const m = JSON.parse(localStorage.getItem("til.songs.v1")); return Array.isArray(m) ? m.filter(x => x && x.id).map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", 0, x.cover, x.link || ""]) : []; } catch (e) { return []; } };
 function drawSongs() {
   const h = new Set(C.hidden), rm = new Set(C.removed), q = ($("#sQ").value || "").trim().toLowerCase();
   let L = ONSITE ? localSongs() : [...SONGS.map(x => [...x, "", "sample"]), ...localSongs()];
   if (ONSITE) $("#sNote").textContent = "방문자가 공유한 모든 곡이에요(공감 많은 순). 숨기거나 삭제한 뒤 저장을 누르면 사이트에 바로 반영돼요.";
   L = L.filter(([id]) => sFilter === "hidden" ? h.has(id) && !rm.has(id) : sFilter === "removed" ? rm.has(id) : !rm.has(id));
   if (q) L = L.filter(([, t, a, n]) => (t + " " + a + " " + n).toLowerCase().includes(q));
-  $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k, , auto]) => { const hid = h.has(id), del = rm.has(id), ov = (C.covers || {})[id] || "", okA = /^https:/.test(auto || ""), img = ov === "none" ? "" : ov || (okA ? auto : "");
+  $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k, , auto, link]) => { const hid = h.has(id), del = rm.has(id), ov = (C.covers || {})[id] || "", okA = /^https:/.test(auto || ""), img = ov === "none" ? "" : ov || (okA ? auto : "");
     const cvTag = ov === "none" ? "커버 없음(지정)" : ov ? "직접 지정" : okA ? "자동으로 찾음" : typeof auto === "string" ? "자동: 못 찾음" : "자동 검색 전";
     return `<div class="song ${hid || del ? "off" : ""}" data-id="${esc(id)}"><span class="cvr" style="${img ? `background-image:url('${esc(img).replace(/'/g, "")}')` : ""}" title="${cvTag}"></span><b>${esc(t)}<em>${esc(a)}</em></b>${n ? `<span class="who">@${esc(n)}</span>` : ""}<span class="tag">${k === "sample" ? "예시" : "방문자"}</span><span class="cvt">${cvTag}</span><button type="button" class="mini" data-act="cover">커버 지정</button>${typeof auto === "string" && ONSITE ? `<button type="button" class="mini" data-act="refind" title="자동으로 찾은 결과를 지우고, 다음 방문 때 다시 찾아요">자동 다시 찾기</button>` : ""}
-      ${del ? `<button type="button" class="mini" data-act="restore">되돌리기</button>` : `<button type="button" class="mini" data-act="${hid ? "show" : "hide"}">${hid ? "보이기" : "숨기기"}</button><button type="button" class="mini danger" data-act="del">삭제</button>`}</div>`; }).join("") || `<p class="fixed">해당하는 곡이 없어요.</p>`;
+      ${k !== "sample" ? `<button type="button" class="mini" data-act="edit">수정</button>` : ""}${del ? `<button type="button" class="mini" data-act="restore">되돌리기</button>` : `<button type="button" class="mini" data-act="${hid ? "show" : "hide"}">${hid ? "보이기" : "숨기기"}</button><button type="button" class="mini danger" data-act="del">삭제</button>`}${sEdit === id ? `<div class="ed"><label>곡 제목<input type="text" data-e="t" maxlength="60" value="${esc(t)}"></label><label>아티스트<input type="text" data-e="a" maxlength="40" value="${esc(a)}"></label><label>닉네임<input type="text" data-e="n" maxlength="20" value="${esc(n === "익명" ? "" : n)}" placeholder="익명"></label><label>링크<input type="url" data-e="link" maxlength="200" value="${esc(link || "")}" placeholder="https://"></label><div class="acts"><button type="button" class="mini" data-act="esave">저장</button><button type="button" class="mini" data-act="ecancel">취소</button><small>저장하면 사이트에 바로 반영돼요.</small></div></div>` : ""}</div>`; }).join("") || `<p class="fixed">해당하는 곡이 없어요.</p>`;
   $("#sMore").hidden = L.length <= sShown;
   $("#bWords").value = (C.banned || []).join("\n"); $("#sLimit").value = C.songLimit || 0;
 }
@@ -279,6 +284,17 @@ $("#sRows").addEventListener("click", e => { const b = e.target.closest("[data-a
     if (v === null) return; const t = v.trim();
     if (!t) delete C.covers[id]; else if (t === "없음") C.covers[id] = "none"; else if (/^https:\/\/\S+$/.test(t) && t.length <= 500) C.covers[id] = t; else { alert("https:// 로 시작하는 이미지 주소를 넣어 주세요."); return; }
     drawSongs(); dirty(); return; }
+  if (act === "edit") { sEdit = sEdit === id ? "" : id; drawSongs(); const f = $(`#sRows .song[data-id="${CSS.escape(id)}"] .ed input`); if (f) f.focus(); return; }
+  if (act === "ecancel") { sEdit = ""; drawSongs(); return; }
+  if (act === "esave") { const box = b.closest(".ed"), g = k => box.querySelector(`[data-e="${k}"]`).value.trim();
+    const d = {t:g("t"), a:g("a"), n:g("n") || "익명", link:g("link")};
+    if (!d.t || !d.a) { alert("곡 제목과 아티스트는 비울 수 없어요."); return; }
+    if (d.link && !/^https:\/\/\S+$/.test(d.link)) { alert("링크는 https:// 로 시작해야 해요. 없으면 비워 두세요."); return; }
+    if (window.__editSong) { b.disabled = true; b.textContent = "저장 중…";
+      window.__editSong(id, d).then(() => { sEdit = ""; $("#msg").textContent = `"${d.t}" 정보를 고쳤어요.`; })
+        .catch(er => { b.disabled = false; b.textContent = "저장"; $("#msg").textContent = "고치지 못했어요." + (er && er.code ? ` (${er.code})` : ""); }); return; }
+    try { const m = JSON.parse(localStorage.getItem("til.songs.v1")) || []; const x = m.find(y => y && y.id === id); if (x) { Object.assign(x, d); localStorage.setItem("til.songs.v1", JSON.stringify(m)); } } catch (e2) {}
+    sEdit = ""; drawSongs(); return; }
   if (act === "refind") { if (!window.__resetCover) return; b.disabled = true; b.textContent = "지우는 중…";
     window.__resetCover(id).then(() => { $("#msg").textContent = "자동 커버를 지웠어요. 사이트를 열면 다시 찾아요."; }).catch(er => { b.disabled = false; b.textContent = "자동 다시 찾기"; $("#msg").textContent = "지우지 못했어요." + (er && er.code ? ` (${er.code})` : ""); }); return; }
   if (act === "hide") h.add(id); if (act === "show") h.delete(id); if (act === "del") { rm.add(id); h.delete(id); } if (act === "restore") rm.delete(id);
@@ -367,6 +383,7 @@ setSt("local", ONSITE ? "로그인 확인 중" : "이 브라우저에만 저장 
       A = A0; F = F0; const app = initializeApp(FB_CFG, "admin"); auth = A.getAuth(app); const fdb = F.getFirestore(app);
       const ref = path => { const [c, d] = path.split("/"); return F.doc(fdb, c, d); };
       db = {doc:path => ({get:async () => { const x = await F.getDoc(ref(path)); return {exists:x.exists(), data:() => x.data()}; }, set:v => F.setDoc(ref(path), v)})};
+      window.__editSong = (id, d) => F.updateDoc(F.doc(fdb, "songs", id), d).then(() => window.__loadSongs());
       window.__resetCover = id => F.updateDoc(F.doc(fdb, "songs", id), {cover:F.deleteField()}).then(() => window.__loadSongs());
       window.__loadSongs = async () => { const qs = await F.getDocs(F.query(F.collection(fdb, "songs"), F.orderBy("likes", "desc"))); sRemote = qs.docs.map(d => ({id:d.id, ...d.data()})); drawSongs(); };
     } catch (e) { gateMsg("Firebase에 연결하지 못했어요.", true); $("#gS").hidden = false; return; }
