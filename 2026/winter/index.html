@@ -11,10 +11,9 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TURAMI">
 <meta property="og:title" content="TU IT LOUD · 뚜라미 2027 겨울공연">
-<meta property="og:url" content="https://www.turami.co.kr/2026/winter/">
 <meta property="og:description" content="1월 23일 (토) 오후 6시 · 홍대 베짱이홀 · 사전예매 5,000원 / 현장 6,000원">
 <!-- KakaoTalk and Instagram need an absolute address: when the site goes live, put og.jpg on the server and write its full https:// URL here -->
-<meta property="og:image" content="https://www.turami.co.kr/2026/winter/og.jpg">
+<meta property="og:image" content="https://www.turami.co.kr/2026/winter/og.jpg"><meta property="og:url" content="https://www.turami.co.kr/2026/winter/">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TU IT LOUD, TURAMI winter concert, 23 January 2027, Bejjangi Hall">
 <meta name="twitter:card" content="summary_large_image">
@@ -477,6 +476,25 @@ a{color:inherit}
 .share input:focus{border-bottom-width:2px}
 .share .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .share button{justify-self:start;margin-top:6px}
+/* cover picker */
+.pick{display:grid;gap:10px;margin:6px 0 4px;padding:14px;border-radius:14px;background:rgba(0,0,0,.035);box-shadow:inset 0 0 0 1px var(--hair)}
+.pick[hidden]{display:none}
+.pk-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;font:600 13px/1.3 var(--text)}
+.pk-h small{font:500 12px/1.3 var(--text);color:var(--dim)}
+.pk-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:thin}
+.pk-row:empty{display:none}
+.pk-i{flex:none;width:104px;scroll-snap-align:start;display:grid;gap:6px;padding:0;margin:0;border:0;background:none;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+.share .pk-i{margin:0;justify-self:auto}
+.pk-i i{position:relative;display:block;width:104px;height:104px;border-radius:10px;background:#d9dbd9 center/cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:box-shadow .2s,transform .2s}
+.pk-i:hover i{transform:translateY(-2px)}
+.pk-i[aria-selected=true] i{box-shadow:0 0 0 3px var(--ink)}
+.pk-i[aria-selected=true] i::after{content:"✓";position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:700 12px/22px var(--text);text-align:center}
+.pk-i b{font:600 12px/1.25 var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
+.pk-i small{font:500 11px/1.25 var(--text);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-ft{display:flex;flex-wrap:wrap;gap:8px}
+.share .pk-b{margin:0;padding:8px 12px;border:1px solid var(--hair);border-radius:999px;background:transparent;font:600 12px/1 var(--text);color:var(--ink);cursor:pointer}
+.share .pk-b[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.share .pk-b:disabled{opacity:.45;cursor:default}
 .msg{min-height:1.3em;margin:0;font:500 13px/1.3 var(--disp);color:var(--dim)}
 .rank{grid-column:3/5;margin:0;padding:0;list-style:none}
 .rank li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font:500 15px/1.3 var(--disp);letter-spacing:-.01em}
@@ -521,6 +539,11 @@ a{color:inherit}
         <div class="two">
           <label for="sT">곡 제목<input id="sT" maxlength="60" autocomplete="off" required></label>
           <label for="sA">아티스트<input id="sA" maxlength="40" autocomplete="off" required></label>
+        </div>
+        <div class="pick" id="pick" hidden>
+          <p class="pk-h"><b>커버 고르기</b><small id="pkS">곡 제목과 아티스트를 적으면 후보가 나와요</small></p>
+          <div class="pk-row" id="pkRow" role="listbox" aria-label="커버 후보"></div>
+          <div class="pk-ft"><button type="button" class="pk-b" id="pkYt">유튜브 공식 음원에서 더 찾기</button><button type="button" class="pk-b" id="pkNo">고르지 않고 올리기</button></div>
         </div>
         <div class="two">
           <label for="sN">닉네임<input id="sN" maxlength="20" autocomplete="nickname" placeholder="익명"></label>
@@ -901,13 +924,13 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v12", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v15", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const artQ = [], artBusy = new Set(); let artTimer = 0;
 /* the cover a song should show: one the admin set, one saved on the song, or none yet ("none" = keep the pattern) */
-const fixedArt = s => { let ov = ""; try { ov = CFG && CFG.covers && CFG.covers[s.id]; } catch (e) {} /* CFG is declared further down */ if (ov === "none") return "none"; if (ov) return ov; return s.cover || ""; };
+const fixedArt = s => { let ov = ""; try { ov = CFG && CFG.covers && CFG.covers[s.id]; } catch (e) {} /* CFG is declared further down */ if (ov === "none") return "none"; if (ov) return ov; return /^https:/.test(s.cover || "") ? s.cover : ""; }; /* cover = picked by the visitor or found on YouTube */
 function wantArt(s) {
   const k = artKey(s), f = fixedArt(s);
   if (f === "none") return;
@@ -936,8 +959,17 @@ const romanize = str => String(str).replace(/[\uAC00-\uD7A3]/g, ch => { const c 
   const I = ["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"], V = ["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"],
         F = ["","k","k","k","n","n","n","t","l","k","m","l","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
   return I[Math.floor(c / 588)] + V[Math.floor(c % 588 / 28)] + F[c % 28]; });
-const skel = x => romanize(x).toLowerCase().replace(/[^a-z]/g, "").replace(/ch/g, "j").replace(/ng/g, "N").replace(/[kcq]/g, "g").replace(/t/g, "d").replace(/p/g, "b").replace(/r/g, "l").replace(/[aeiouwyh]/g, "").replace(/(.)\1+/g, "$1");
+const skel = x => romanize(x).toLowerCase().replace(/[^a-z]/g, "").replace(/ch/g, "j").replace(/ng/g, "N").replace(/[kcq]/g, "g").replace(/t/g, "d").replace(/p/g, "b").replace(/[rl]/g, "").replace(/[aeiouwyh]/g, "").replace(/(.)\1+/g, "$1");
+/* names that sound nothing alike in the two scripts */
+const ART_ALIAS = [["아이유","iu"],["방탄소년단","bts"],["십센치","10cm"],["악뮤","akmu"],["악동뮤지션","akmu"],["데이식스","day6"],["뉴진스","newjeans"],["에스파","aespa"],["르세라핌","lesserafim"],
+  ["아이브","ive"],["여자아이들","gidle"],["트와이스","twice"],["블랙핑크","blackpink"],["빅뱅","bigbang"],["지드래곤","gdragon"],["태양","taeyang"],["샤이니","shinee"],["엑소","exo"],["세븐틴","seventeen"],
+  ["스트레이키즈","straykids"],["레드벨벳","redvelvet"],["마마무","mamamoo"],["싸이","psy"],["자이언티","ziont"],["크러쉬","crush"],["딘","dean"],["에픽하이","epikhigh"],["검정치마","theblackskirts"],
+  ["카더가든","carthegarden"],["스탠딩에그","standingegg"],["넬","nell"],["웨이브투어스","wavetoearth"],["루시","lucy"],["볼빨간사춘기","bol4"],["멜로망스","melomance"],["어반자카파","urbanzakapa"],
+  ["새소년","sesoneon"],["혁오","hyukoh"],["잔나비","jannabi"],["너드커넥션","nerdconnection"],["실리카겔","silicagel"],["쏜애플","thornapple"],["국카스텐","guckkasten"],["장기하와얼굴들","kiha&thefaces"],
+  ["태연","taeyeon"],["백현","baekhyun"],["뷔","v"],["정국","jungkook"],["지민","jimin"],["제니","jennie"],["로제","rose"],["리사","lisa"],["지수","jisoo"],["윤하","younha"],["이하이","leehi"]];
+const aliasOf = n => { n = norm(n); const hit = ART_ALIAS.find(([k, e]) => norm(k) === n || norm(e) === n); return hit ? [norm(hit[0]), norm(hit[1])] : [n]; };
 const sameArtist = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y || x.includes(y) || y.includes(x)) return true;
+  const ax = aliasOf(a), ay = aliasOf(b); if (ax.some(v => ay.includes(v))) return true;
   /* Latin names may come in either order (Yerin Baek / Baek Yerin) */
   const flips = t => { const w = String(t).trim().split(/\s+/); return w.length > 1 ? [t, [...w.slice(1), w[0]].join(" "), [w[w.length - 1], ...w.slice(0, -1)].join(" ")] : [t]; };
   const ps = flips(a).map(skel), qs = flips(b).map(skel);
@@ -947,6 +979,7 @@ const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전�
 /* YouTube "Topic" channels (e.g. "잔나비 - Topic") carry the official audio of a release, titled in Korean exactly
    as on Melon, with the album cover as thumbnail: the most precise source. Searched once per song (100 a day free);
    the result is saved on the song in Firebase so no other visitor searches it again. */
+const ART_VER = 15;
 const YT_KEY = "AIzaSyCvuhN3GVmF_iReUFzVTM37ckjnG3ojgOE";
 const ytSearch = q => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"25", regionCode:"KR", relevanceLanguage:"ko", q, key:YT_KEY})}`)
   .then(r => r.ok ? r.json() : r.json().then(j => Promise.reject((j.error && j.error.message) || "HTTP " + r.status), () => Promise.reject("HTTP " + r.status)))
@@ -954,21 +987,30 @@ const ytSearch = q => fetch(`https://www.googleapis.com/youtube/v3/search?${new 
 const decH = x => { const d = document.createElement("textarea"); d.innerHTML = x; return d.value; };
 /* 1) "<artist> - Topic" channel with the exact title  2) the same search worded the way Topic uploads describe
    themselves ("Provided to YouTube by …"). Every channel/title seen is logged so a miss can be read. */
-const ytTopic = s => { const tt = norm(s.t), seen = [];
+const ytVideos = ids => ids.length ? fetch(`https://www.googleapis.com/youtube/v3/videos?${new URLSearchParams({part:"snippet", id:ids.join(","), key:YT_KEY})}`)
+  .then(r => r.ok ? r.json() : {items:[]}).then(j => Array.isArray(j.items) ? j.items : []).catch(() => []) : Promise.resolve([]);
+/* a Topic upload's full description reads "Provided to YouTube by …\n\n<title> · <artist>\n\n<album>\n\n℗ 2019 …\n\nReleased on: 2019-03-13" */
+const topicInfo = d => { const b = String(d || "").split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), i = b.findIndex(x => x.includes(" · "));
+  const rel = (String(d).match(/Released on:\s*(\d{4}-\d{2}-\d{2})/i) || String(d).match(/℗\s*(\d{4})/) || [])[1] || "9999";
+  return {album:i >= 0 && b[i + 1] && !/^℗|^Released on/i.test(b[i + 1]) ? b[i + 1] : "", rel}; };
+/* 1) "<artist> - Topic" channel, exact title (either name in "Waterfall (폭포)")  2) skip uploads from TV-show,
+   live and compilation albums (the same Topic channel carries those too: "전설의 무대 아카이브K")  3) earliest release */
+const ytTopic = s => { const tt = norm(s.t), seen = [], ra = /[가-힣]/.test(s.a) ? romanize(s.a) : "";
   const pick = items => { items.forEach(it => seen.push(`${decH((it.snippet || {}).channelTitle || "")} · ${decH((it.snippet || {}).title || "")}`));
     const hits = items.filter(it => { const sn = it.snippet || {}, m = decH(sn.channelTitle || "").match(/^(.+?)\s*-\s*(?:topic|주제)$/i); if (!m || !sameArtist(m[1], s.a)) return false;
-      /* Topic titles may carry both names, "Waterfall (폭포)" or "폭포 (Waterfall)": any part may match */
       const raw = decH(sn.title || ""), t = norm(raw), parts = raw.split(/[()[\]{}\/|·:–—-]+/).map(norm).filter(Boolean);
       return t === tt || parts.includes(tt); });
-    /* the same artist's Topic channel also carries the song as heard on TV shows and compilations ("전설의 무대 아카이브K"):
-       the description names the release ("Provided to YouTube by … · <album> ℗ … Released on: …"), so skip those
-       and prefer the earliest release */
-    const desc = it => decH((it.snippet || {}).description || ""), rel = it => { const m = desc(it).match(/(?:Released on|발매일)\D*(\d{4}-\d{2}-\d{2})/i) || desc(it).match(/℗\s*(\d{4})/); return m ? m[1] : "9999"; };
-    const good = hits.filter(it => !NOT_ORIGINAL.test(desc(it))).sort((x, y) => rel(x) < rel(y) ? -1 : rel(x) > rel(y) ? 1 : 0);
-    if (hits.length && !good.length) seen.unshift(`(Topic 결과 ${hits.length}개가 모두 라이브·모음집 앨범이라 제외)`);
-    const hit = good[0], th = hit && hit.snippet.thumbnails, url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
-    return /^https:\/\/i\.ytimg\.com\//.test(url) ? url : ""; };
-  return ytSearch(`${s.a} ${s.t} topic`).then(pick).then(u => u || ytSearch(`"${s.t}" ${s.a} "Provided to YouTube"`).then(pick))
+    const ids = [...new Set(hits.map(it => it.id && it.id.videoId).filter(Boolean))];
+    return ytVideos(ids).then(full => {
+      const info = new Map(full.map(v => [v.id, topicInfo((v.snippet || {}).description)]));
+      const rows = hits.map(it => ({it, ...(info.get(it.id && it.id.videoId) || topicInfo((it.snippet || {}).description))}));
+      rows.forEach(r => seen.unshift(`[Topic] 앨범 「${r.album || "?"}」 ${r.rel}${NOT_ORIGINAL.test(r.album) ? " → 라이브·모음집이라 제외" : ""}`));
+      const good = rows.filter(r => !NOT_ORIGINAL.test(r.album)).sort((x, y) => x.rel < y.rel ? -1 : x.rel > y.rel ? 1 : 0);
+      const hit = good[0] && good[0].it, th = hit && hit.snippet.thumbnails, url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
+      return /^https:\/\/i\.ytimg\.com\//.test(url) ? url : ""; }); };
+  return ytSearch(`${s.a} ${s.t} topic`).then(pick)
+    .then(u => u || ytSearch(`"${s.t}" ${s.a} "Provided to YouTube"`).then(pick))
+    .then(u => u || !ra ? u : ytSearch(`${ra} ${s.t} topic`).then(pick))
     .then(url => ({url, n:seen.length, seen})); };
 const saveArt = (s, url) => { if (FS && s.id && !/^s\d+$/.test(s.id)) FS.updateDoc(FS.doc(FS.db, "songs", s.id), {cover:url}).catch(e => console.warn("[앨범 커버] 저장 실패(Firestore 규칙 확인)", e && e.code)); };
 function pumpArt() {
@@ -996,8 +1038,10 @@ function pumpArt() {
   let n = 0; const all = [];
   const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
   /* YouTube first, once per song (a song already checked carries "art", even if empty) */
-  const yt = ONSITE && YT_KEY && FS && typeof s.cover !== "string" ? ytTopic(s).then(r => { saveArt(s, r.url); s.cover = r.url;
-      console.info(`${tag}: 유튜브 검색 결과 ${r.n}개, ${r.url ? "공식 음원(Topic) 찾음" : "공식 음원 없음 · 본 채널/제목: " + r.seen.slice(0, 8).join(" | ")}`);
+  /* a miss is stored as "miss:<version>"; when the search gets better (ART_VER goes up) every old miss is tried once more */
+  const missV = /^miss:(\d+)$/.exec(s.cover || ""), tried = /^https:/.test(s.cover || "") || (missV && +missV[1] >= ART_VER);
+  const yt = ONSITE && YT_KEY && FS && !tried ? ytTopic(s).then(r => { const v = r.url || `miss:${ART_VER}`; saveArt(s, v); s.cover = v;
+      console.info(`${tag}: 유튜브 검색 결과 ${r.n}개, ${r.url ? "공식 음원(Topic) 찾음 · " + r.seen.filter(x => x.startsWith("[Topic]")).join(" | ") : "공식 음원 없음 · 본 채널/제목: " + r.seen.slice(0, 10).join(" | ")}`);
       return r.url ? {src:"YouTube", img:r.url, url:"", title:s.t, artist:s.a, album:"Topic"} : null; })
     .catch(e => { console.warn(`${tag}: 유튜브 검색 실패 — ${e}`); return null; }) : Promise.resolve(null);
   yt.then(h => h || run(0)).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
@@ -1017,16 +1061,29 @@ function paintArt(k) {
   board.querySelectorAll(".card").forEach(el => { if (el.dataset.k !== k) return; const cv = el.querySelector(".cv"); if (!cv.querySelector("img")) { const im = new Image(); im.alt = ""; im.decoding = "async"; im.onload = () => im.classList.add("ok"); im.onerror = () => im.remove(); im.src = c.img; cv.prepend(im); } });
 }
 const phone = () => innerWidth < 700;
-function layout(list) {
-  const W = board.clientWidth, H = board.clientHeight, cx = W / 2, cy = H / 2;
-  list.forEach((s, i) => {
-    if (pos.has(s.id)) return;
-    const w = i === 0 ? 220 : i < 3 ? 180 : 150;
-    const ang = i * 2.39996 + 0.6, r = i === 0 ? 0 : 118 * Math.sqrt(i) * Math.min(1.3, W / 1100 + .35);
-    let x = cx + Math.cos(ang) * r * 1.9 - w / 2, y = cy + Math.sin(ang) * r * .9 - w * .65;
-    x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - w * 1.45, y));
-    pos.set(s.id, {x, y});
+/* card placement: biggest (top-ranked) first, each in the nearest free spot of a loose spiral round the middle,
+   never overlapping a card already placed. A card keeps its spot while it still fits; the board grows if needed.
+   Heights are estimated, then measured after drawing and the layout redone once with the real sizes. */
+const cardH = new Map();
+function layout(list, rankOf) {
+  const W = board.clientWidth, H0 = parseFloat(getComputedStyle(board).height) || board.clientHeight, cx = W / 2, cy = Math.min(H0, 620) / 2 + 10, gap = 16, placed = [];
+  const clear = (x, y, w, h) => x >= 0 && x + w <= W && y >= 0 && placed.every(r => x + w + gap <= r.x || r.x + r.w + gap <= x || y + h + gap <= r.y || r.y + r.h + gap <= y);
+  list.forEach(s => {
+    const i = rankOf.get(s.id), w = i === 0 ? 220 : i < 3 ? 180 : 150, h = cardH.get(s.id) || w + 150, old = pos.get(s.id);
+    let spot = old && old.w === w && clear(old.x, old.y, w, h) ? old : null;
+    /* candidate spots on a 12px grid, nearest to the middle first (an oval as wide as the board), slightly
+       jittered per song so the cluster looks loose rather than gridded */
+    for (const room of [H0, H0 * 3]) { if (spot) break;
+      const cand = [], jit = (hashN(s.id) % 1000) / 1000;
+      for (let y = 0; y + h <= room; y += 12) for (let x = 0; x + w <= W; x += 12) {
+        const dx = (x + w / 2 - cx) / (W / 2), dy = (y + h / 2 - cy) / (Math.min(H0, 620) / 2); cand.push([dx * dx + dy * dy * 1.1 + Math.sin((x + y) * .05 + jit * 6) * .02, x, y]); }
+      cand.sort((p, q) => p[0] - q[0]);
+      for (const [, x, y] of cand) if (clear(x, y, w, h)) { spot = {x, y}; break; } }
+    if (!spot) { const bottom = placed.reduce((m, r) => Math.max(m, r.y + r.h), 0); spot = {x:Math.max(0, (W - w) / 2), y:bottom + gap}; }
+    spot = {x:spot.x, y:spot.y, w}; pos.set(s.id, spot); placed.push({...spot, h});
   });
+  const bottom = placed.reduce((m, r) => Math.max(m, r.y + r.h), 0);
+  board.style.height = bottom + 24 > H0 ? `${bottom + 24}px` : "";
 }
 /* the board holds the top 10 (plus the song you just pinned, so you always see yours); everything else
    lives in the searchable full list below, 20 rows at a time */
@@ -1035,7 +1092,7 @@ function render() {
   const full = all(), rankOf = new Map(full.map((s, i) => [s.id, i]));
   let list = full.slice(0, BOARD_MAX); const mineS = lastMine && full.find(s => s.id === lastMine);
   if (mineS && !list.includes(mineS)) list = [...list.slice(0, BOARD_MAX - 1), mineS];
-  if (!phone()) layout(list);
+  if (!phone()) layout(list, rankOf); else board.style.height = "";
   if (!list.length) { board.innerHTML = `<p class="empty">아직 공유된 곡이 없어요. 아래에서 첫 곡을 붙여 주세요.</p>`; renderAll(full, rankOf); $("#rank").innerHTML = ""; return; }
   board.innerHTML = list.map((s, j) => { const i = rankOf.get(s.id);
     const w = i === 0 ? 220 : i < 3 ? 180 : 150, p = pos.get(s.id) || {x:0, y:0};
@@ -1047,6 +1104,9 @@ function render() {
       <div class="lk">${link}</div></article>`;
   }).join("");
   list.forEach(s => { const k = artKey(s), f = fixedArt(s); if (f === "none") return; if (f || !(art[k] && art[k].img)) wantArt(s); else paintArt(k); });
+  /* measure the real card heights; if any is taller than assumed, place again so nothing overlaps */
+  if (!phone()) { let grew = false; board.querySelectorAll(".card").forEach(el => { const h = el.offsetHeight, id = el.dataset.id; if (h && h > (cardH.get(id) || 0)) { cardH.set(id, h); grew = true; } });
+    if (grew && !render.again) { render.again = true; render(); render.again = false; return; } }
   renderAll(full, rankOf);
   $("#rank").innerHTML = full.slice(0, 8).map((s, i) => `<li><span>${String(i + 1).padStart(2, "0")}</span><span>${esc(s.t)} <em>${esc(s.a)}</em></span><b>♥ ${s.likes}</b></li>`).join("");
 }
@@ -1080,10 +1140,50 @@ board.addEventListener("pointermove", e => {
   if (!drag) return;
   const W = board.clientWidth, H = board.clientHeight, w = drag.c.offsetWidth, h = drag.c.offsetHeight;
   const x = Math.max(0, Math.min(W - w, drag.x + e.clientX - drag.sx)), y = Math.max(0, Math.min(H - h, drag.y + e.clientY - drag.sy));
-  pos.set(drag.id, {x, y}); drag.c.style.transform = `translate(${x}px,${y}px)`;
+  pos.set(drag.id, {x, y, w:parseFloat(drag.c.style.getPropertyValue("--w")) || 0}); drag.c.style.transform = `translate(${x}px,${y}px)`;
 });
 const endDrag = () => { if (drag) { drag.c.classList.remove("drag"); drag = null; } };
 board.addEventListener("pointerup", endDrag); board.addEventListener("pointercancel", endDrag);
+/* ---- cover picker: the visitor sees the candidates and picks the right one ---- */
+const COVER_OK = /^https:\/\/((e-)?cdns?-images\.dzcdn\.net|is\d-ssl\.mzstatic\.com|i\.ytimg\.com)\/\S+$/;
+let pickCover = "", pickNo = false, pickQ = 0, pickTimer = 0, pickYtUsed = "";
+const pkRow = $("#pkRow"), pkS = $("#pkS");
+const pkItem = c => `<button type="button" class="pk-i" role="option" aria-selected="${c.img === pickCover}" data-img="${esc(c.img)}"><i style="background-image:url('${esc(c.img).replace(/'/g, "")}')"></i><b>${esc(c.title || "")}</b><small>${esc(c.artist || "")}${c.album ? " · " + esc(c.album) : ""}</small></button>`;
+const pkShow = list => { pkRow.innerHTML = list.map(pkItem).join(""); };
+let pkList = [];
+function pickSearch() {
+  const t = $("#sT").value.trim(), a = $("#sA").value.trim(), q = ++pickQ;
+  $("#pick").hidden = !(t && a); if (!t || !a) return;
+  pkS.textContent = "후보를 찾는 중…";
+  const ra = /[\uAC00-\uD7A3]/.test(a) ? romanize(a) : "";
+  const tt = norm(t);
+  const dz = qq => deezer(qq).then(j => (j && Array.isArray(j.data) ? j.data : []).map(d => ({src:"Deezer", title:d.title, artist:d.artist && d.artist.name, album:(d.album && d.album.title) || "", img:d.album && (d.album.cover_xl || d.album.cover_big) || ""}))).catch(() => []);
+  const ap = qq => itunes(new URLSearchParams({term:qq, entity:"song", country:"JP", limit:"15"})).then(j => (Array.isArray(j.results) ? j.results : []).map(r => ({src:"Apple", title:r.trackName, artist:r.artistName, album:r.collectionName || "",
+    img:/^https:\/\//.test(r.artworkUrl100 || "") ? r.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : ""}))).catch(() => []);
+  Promise.all([dz(`${t} ${a}`), ra ? dz(`${t} ${ra}`) : [], dz(t), ap(`${t} ${a}`)]).then(groups => {
+    if (q !== pickQ) return;
+    const seen = new Set(), all = [];
+    groups.flat().forEach(c => { if (!c.img || !COVER_OK.test(c.img) || seen.has(c.img)) return; seen.add(c.img); all.push(c); });
+    /* likely matches first: same artist, same title, not a live/compilation record */
+    const sc = c => (sameArtist(c.artist || "", a) ? 4 : 0) + (norm(c.title || "") === tt ? 2 : (norm(c.title || "").includes(tt) || tt.includes(norm(c.title || "")) ? 1 : 0)) - (NOT_ORIGINAL.test(c.album + " " + c.title) ? 2 : 0);
+    pkList = all.sort((x, y) => sc(y) - sc(x)).slice(0, 12);
+    pkShow(pkList);
+    pkS.textContent = pkList.length ? "맞는 앨범 커버를 눌러 골라 주세요" : "후보가 없어요. 유튜브에서 더 찾거나 고르지 않고 올려 주세요";
+  });
+}
+["#sT", "#sA"].forEach(id => $(id).addEventListener("input", () => { pickCover = ""; pickNo = false; $("#pkNo").setAttribute("aria-pressed", "false"); clearTimeout(pickTimer); pickTimer = setTimeout(pickSearch, 550); }));
+pkRow.addEventListener("click", e => { const b = e.target.closest(".pk-i"); if (!b) return; pickCover = pickCover === b.dataset.img ? "" : b.dataset.img; pickNo = false;
+  $("#pkNo").setAttribute("aria-pressed", "false"); pkRow.querySelectorAll(".pk-i").forEach(x => x.setAttribute("aria-selected", x.dataset.img === pickCover)); });
+$("#pkNo").addEventListener("click", e => { pickNo = !pickNo; e.currentTarget.setAttribute("aria-pressed", pickNo); if (pickNo) { pickCover = ""; pkRow.querySelectorAll(".pk-i").forEach(x => x.setAttribute("aria-selected", "false")); } });
+/* YouTube costs from a small daily allowance: only on request, once per song typed */
+$("#pkYt").addEventListener("click", e => { const t = $("#sT").value.trim(), a = $("#sA").value.trim(), key = norm(t + a), b = e.currentTarget;
+  if (!t || !a || !YT_KEY) return; if (pickYtUsed === key) return; pickYtUsed = key; b.disabled = true; pkS.textContent = "유튜브에서 찾는 중…";
+  ytSearch(`${a} ${t} topic`).then(items => { const extra = items.filter(it => /-\s*(topic|주제)$/i.test(decH((it.snippet || {}).channelTitle || ""))).map(it => { const sn = it.snippet, th = sn.thumbnails || {};
+      return {src:"YouTube", title:decH(sn.title || ""), artist:decH(sn.channelTitle || "").replace(/\s*-\s*(topic|주제)$/i, ""), album:"", img:(th.high && th.high.url) || (th.medium && th.medium.url) || ""}; })
+      .filter(c => COVER_OK.test(c.img) && !pkList.some(x => x.img === c.img));
+    pkList = [...extra, ...pkList]; pkShow(pkList); pkS.textContent = extra.length ? `유튜브 공식 음원 ${extra.length}개를 앞에 추가했어요` : "유튜브에서도 공식 음원을 찾지 못했어요"; })
+    .catch(() => { pkS.textContent = "유튜브 검색에 실패했어요"; b.disabled = false; pickYtUsed = ""; }); });
+const pickReset = () => { pickCover = ""; pickNo = false; pkList = []; pkRow.innerHTML = ""; $("#pick").hidden = true; $("#pkYt").disabled = false; pickYtUsed = ""; $("#pkNo").setAttribute("aria-pressed", "false"); };
 $("#share").addEventListener("submit", e => {
   e.preventDefault();
   const t = $("#sT").value.trim(), a = $("#sA").value.trim(), n = $("#sN").value.trim() || "익명", l = $("#sL").value.trim();
@@ -1099,16 +1199,17 @@ $("#share").addEventListener("submit", e => {
   if (ONSITE) {
     if (!FS) { msg.textContent = "연결 중이에요. 잠시 후 다시 눌러 주세요."; return; }
     const form = e.target; msg.textContent = "공유하는 중…";
-    FS.addDoc(FS.collection(FS.db, "songs"), {t, a, n, link:l, likes:1, ts:Date.now()}).then(ref => {
+    const doc = {t, a, n, link:l, likes:1, ts:Date.now()}; if (pickCover && COVER_OK.test(pickCover)) doc.cover = pickCover;
+    FS.addDoc(FS.collection(FS.db, "songs"), doc).then(ref => {
       myIds.add(ref.id); save("til.mine.v1", [...myIds]); liked.add(ref.id); save(KL, [...liked]); lastMine = ref.id;
-      msg.textContent = `“${t}” 공유했어요.`; form.reset(); render(); ga("song_share"); if (window.__countSongs) window.__countSongs(); }).catch(err => { console.warn("w27_songs add failed", err); msg.textContent = `공유하지 못했어요. 잠시 후 다시 시도해 주세요.${err && err.code ? ` (${err.code})` : ""}`; });
+      msg.textContent = `“${t}” 공유했어요.`; form.reset(); pickReset(); render(); ga("song_share", {cover:doc.cover ? "picked" : "auto"}); if (window.__countSongs) window.__countSongs(); }).catch(err => { console.warn("w27_songs add failed", err); msg.textContent = `공유하지 못했어요. 잠시 후 다시 시도해 주세요.${err && err.code ? ` (${err.code})` : ""}`; });
     return;
   }
-  const s = {id:"u" + Date.now().toString(36), t, a, n, l:0, link:l, ts:Date.now()}; mine.push(s); liked.add(s.id); lastMine = s.id;
+  const s = {id:"u" + Date.now().toString(36), t, a, n, l:0, link:l, ts:Date.now(), ...(pickCover && COVER_OK.test(pickCover) ? {cover:pickCover} : {})}; mine.push(s); liked.add(s.id); lastMine = s.id;
   save(KS, mine); save(KL, [...liked]); render();
-  msg.textContent = `“${t}” 공유했어요.`; e.target.reset();
+  msg.textContent = `“${t}” 공유했어요.`; e.target.reset(); pickReset();
 });
-const brObs = new ResizeObserver(() => { pos.clear(); render(); }); brObs.observe(board);
+let brW = 0; const brObs = new ResizeObserver(() => { const w = board.clientWidth; if (w === brW) return; brW = w; pos.clear(); render(); }); brObs.observe(board); /* width only: the board grows taller by itself */
 
 
 /* /02 The venue: a white-line 3D walk from the street, down the stairs into B1, across the room,

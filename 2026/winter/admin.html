@@ -266,8 +266,8 @@ function drawSongs() {
   if (ONSITE) $("#sNote").textContent = "방문자가 공유한 모든 곡이에요(공감 많은 순). 숨기거나 삭제한 뒤 저장을 누르면 사이트에 바로 반영돼요.";
   L = L.filter(([id]) => sFilter === "hidden" ? h.has(id) && !rm.has(id) : sFilter === "removed" ? rm.has(id) : !rm.has(id));
   if (q) L = L.filter(([, t, a, n]) => (t + " " + a + " " + n).toLowerCase().includes(q));
-  $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k, , auto]) => { const hid = h.has(id), del = rm.has(id), ov = (C.covers || {})[id] || "", img = ov === "none" ? "" : ov || auto || "";
-    const cvTag = ov === "none" ? "커버 없음(지정)" : ov ? "직접 지정" : auto ? "자동으로 찾음" : auto === "" ? "자동: 못 찾음" : "자동 검색 전";
+  $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k, , auto]) => { const hid = h.has(id), del = rm.has(id), ov = (C.covers || {})[id] || "", okA = /^https:/.test(auto || ""), img = ov === "none" ? "" : ov || (okA ? auto : "");
+    const cvTag = ov === "none" ? "커버 없음(지정)" : ov ? "직접 지정" : okA ? "자동으로 찾음" : typeof auto === "string" ? "자동: 못 찾음" : "자동 검색 전";
     return `<div class="song ${hid || del ? "off" : ""}" data-id="${esc(id)}"><span class="cvr" style="${img ? `background-image:url('${esc(img).replace(/'/g, "")}')` : ""}" title="${cvTag}"></span><b>${esc(t)}<em>${esc(a)}</em></b>${n ? `<span class="who">@${esc(n)}</span>` : ""}<span class="tag">${k === "sample" ? "예시" : "방문자"}</span><span class="cvt">${cvTag}</span><button type="button" class="mini" data-act="cover">커버 지정</button>${typeof auto === "string" && ONSITE ? `<button type="button" class="mini" data-act="refind" title="자동으로 찾은 결과를 지우고, 다음 방문 때 다시 찾아요">자동 다시 찾기</button>` : ""}
       ${del ? `<button type="button" class="mini" data-act="restore">되돌리기</button>` : `<button type="button" class="mini" data-act="${hid ? "show" : "hide"}">${hid ? "보이기" : "숨기기"}</button><button type="button" class="mini danger" data-act="del">삭제</button>`}</div>`; }).join("") || `<p class="fixed">해당하는 곡이 없어요.</p>`;
   $("#sMore").hidden = L.length <= sShown;
