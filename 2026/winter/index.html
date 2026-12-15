@@ -901,7 +901,7 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v10", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v12", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -956,9 +956,17 @@ const decH = x => { const d = document.createElement("textarea"); d.innerHTML = 
    themselves ("Provided to YouTube by …"). Every channel/title seen is logged so a miss can be read. */
 const ytTopic = s => { const tt = norm(s.t), seen = [];
   const pick = items => { items.forEach(it => seen.push(`${decH((it.snippet || {}).channelTitle || "")} · ${decH((it.snippet || {}).title || "")}`));
-    const hit = items.find(it => { const sn = it.snippet || {}, m = decH(sn.channelTitle || "").match(/^(.+?)\s*-\s*(?:topic|주제)$/i); if (!m || !sameArtist(m[1], s.a)) return false;
-      const t = norm(decH(sn.title || "")); return t === tt || (tt.length > 1 && t.startsWith(tt)); });
-    const th = hit && hit.snippet.thumbnails, url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
+    const hits = items.filter(it => { const sn = it.snippet || {}, m = decH(sn.channelTitle || "").match(/^(.+?)\s*-\s*(?:topic|주제)$/i); if (!m || !sameArtist(m[1], s.a)) return false;
+      /* Topic titles may carry both names, "Waterfall (폭포)" or "폭포 (Waterfall)": any part may match */
+      const raw = decH(sn.title || ""), t = norm(raw), parts = raw.split(/[()[\]{}\/|·:–—-]+/).map(norm).filter(Boolean);
+      return t === tt || parts.includes(tt); });
+    /* the same artist's Topic channel also carries the song as heard on TV shows and compilations ("전설의 무대 아카이브K"):
+       the description names the release ("Provided to YouTube by … · <album> ℗ … Released on: …"), so skip those
+       and prefer the earliest release */
+    const desc = it => decH((it.snippet || {}).description || ""), rel = it => { const m = desc(it).match(/(?:Released on|발매일)\D*(\d{4}-\d{2}-\d{2})/i) || desc(it).match(/℗\s*(\d{4})/); return m ? m[1] : "9999"; };
+    const good = hits.filter(it => !NOT_ORIGINAL.test(desc(it))).sort((x, y) => rel(x) < rel(y) ? -1 : rel(x) > rel(y) ? 1 : 0);
+    if (hits.length && !good.length) seen.unshift(`(Topic 결과 ${hits.length}개가 모두 라이브·모음집 앨범이라 제외)`);
+    const hit = good[0], th = hit && hit.snippet.thumbnails, url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
     return /^https:\/\/i\.ytimg\.com\//.test(url) ? url : ""; };
   return ytSearch(`${s.a} ${s.t} topic`).then(pick).then(u => u || ytSearch(`"${s.t}" ${s.a} "Provided to YouTube"`).then(pick))
     .then(url => ({url, n:seen.length, seen})); };

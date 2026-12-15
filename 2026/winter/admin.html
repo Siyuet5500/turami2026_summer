@@ -268,7 +268,7 @@ function drawSongs() {
   if (q) L = L.filter(([, t, a, n]) => (t + " " + a + " " + n).toLowerCase().includes(q));
   $("#sRows").innerHTML = L.slice(0, sShown).map(([id, t, a, n, k, , auto]) => { const hid = h.has(id), del = rm.has(id), ov = (C.covers || {})[id] || "", img = ov === "none" ? "" : ov || auto || "";
     const cvTag = ov === "none" ? "커버 없음(지정)" : ov ? "직접 지정" : auto ? "자동으로 찾음" : auto === "" ? "자동: 못 찾음" : "자동 검색 전";
-    return `<div class="song ${hid || del ? "off" : ""}" data-id="${esc(id)}"><span class="cvr" style="${img ? `background-image:url('${esc(img).replace(/'/g, "")}')` : ""}" title="${cvTag}"></span><b>${esc(t)}<em>${esc(a)}</em></b>${n ? `<span class="who">@${esc(n)}</span>` : ""}<span class="tag">${k === "sample" ? "예시" : "방문자"}</span><span class="cvt">${cvTag}</span><button type="button" class="mini" data-act="cover">커버 지정</button>
+    return `<div class="song ${hid || del ? "off" : ""}" data-id="${esc(id)}"><span class="cvr" style="${img ? `background-image:url('${esc(img).replace(/'/g, "")}')` : ""}" title="${cvTag}"></span><b>${esc(t)}<em>${esc(a)}</em></b>${n ? `<span class="who">@${esc(n)}</span>` : ""}<span class="tag">${k === "sample" ? "예시" : "방문자"}</span><span class="cvt">${cvTag}</span><button type="button" class="mini" data-act="cover">커버 지정</button>${typeof auto === "string" && ONSITE ? `<button type="button" class="mini" data-act="refind" title="자동으로 찾은 결과를 지우고, 다음 방문 때 다시 찾아요">자동 다시 찾기</button>` : ""}
       ${del ? `<button type="button" class="mini" data-act="restore">되돌리기</button>` : `<button type="button" class="mini" data-act="${hid ? "show" : "hide"}">${hid ? "보이기" : "숨기기"}</button><button type="button" class="mini danger" data-act="del">삭제</button>`}</div>`; }).join("") || `<p class="fixed">해당하는 곡이 없어요.</p>`;
   $("#sMore").hidden = L.length <= sShown;
   $("#bWords").value = (C.banned || []).join("\n"); $("#sLimit").value = C.songLimit || 0;
@@ -279,6 +279,8 @@ $("#sRows").addEventListener("click", e => { const b = e.target.closest("[data-a
     if (v === null) return; const t = v.trim();
     if (!t) delete C.covers[id]; else if (t === "없음") C.covers[id] = "none"; else if (/^https:\/\/\S+$/.test(t) && t.length <= 500) C.covers[id] = t; else { alert("https:// 로 시작하는 이미지 주소를 넣어 주세요."); return; }
     drawSongs(); dirty(); return; }
+  if (act === "refind") { if (!window.__resetCover) return; b.disabled = true; b.textContent = "지우는 중…";
+    window.__resetCover(id).then(() => { $("#msg").textContent = "자동 커버를 지웠어요. 사이트를 열면 다시 찾아요."; }).catch(er => { b.disabled = false; b.textContent = "자동 다시 찾기"; $("#msg").textContent = "지우지 못했어요." + (er && er.code ? ` (${er.code})` : ""); }); return; }
   if (act === "hide") h.add(id); if (act === "show") h.delete(id); if (act === "del") { rm.add(id); h.delete(id); } if (act === "restore") rm.delete(id);
   C.hidden = [...h]; C.removed = [...rm]; drawSongs(); dirty(); });
 $("#sQ").addEventListener("input", () => { sShown = 30; drawSongs(); });
@@ -365,6 +367,7 @@ setSt("local", ONSITE ? "로그인 확인 중" : "이 브라우저에만 저장 
       A = A0; F = F0; const app = initializeApp(FB_CFG, "admin"); auth = A.getAuth(app); const fdb = F.getFirestore(app);
       const ref = path => { const [c, d] = path.split("/"); return F.doc(fdb, c, d); };
       db = {doc:path => ({get:async () => { const x = await F.getDoc(ref(path)); return {exists:x.exists(), data:() => x.data()}; }, set:v => F.setDoc(ref(path), v)})};
+      window.__resetCover = id => F.updateDoc(F.doc(fdb, "songs", id), {cover:F.deleteField()}).then(() => window.__loadSongs());
       window.__loadSongs = async () => { const qs = await F.getDocs(F.query(F.collection(fdb, "songs"), F.orderBy("likes", "desc"))); sRemote = qs.docs.map(d => ({id:d.id, ...d.data()})); drawSongs(); };
     } catch (e) { gateMsg("Firebase에 연결하지 못했어요.", true); $("#gS").hidden = false; return; }
     $("#gF").addEventListener("submit", async e => { e.preventDefault(); const m = $("#gM"); m.className = ""; m.textContent = "로그인 중…";
