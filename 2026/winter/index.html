@@ -901,7 +901,7 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Apple's terms want a store link next to the artwork, so every cover carries an "Apple Music" link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v5", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v6", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -925,18 +925,31 @@ const deezer = q => jsonp(`https://api.deezer.com/search?q=${encodeURIComponent(
 const ytThumb = l => { const m = String(l || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/); return m ? `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` : ""; };
 const spotifyCover = l => /^https:\/\/open\.spotify\.com\//.test(String(l || "")) ? fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(l)}`).then(r => r.ok ? r.json() : null).then(j => j && /^https:\/\//.test(j.thumbnail_url || "") ? j.thumbnail_url : "").catch(() => "") : Promise.resolve("");
 /* live versions, compilations and archive albums are other people's records of the song, not its own cover */
+/* Artist names come in Hangul or in Latin letters (잔나비 / JANNABI, 이승윤 / Lee Seung Yoon). Both are reduced to a
+   loose consonant skeleton so the two spellings meet: Hangul is romanised first, vowels dropped, k/g t/d p/b r/l ch/j merged. */
+const romanize = str => String(str).replace(/[\uAC00-\uD7A3]/g, ch => { const c = ch.charCodeAt(0) - 0xAC00;
+  const I = ["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"], V = ["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"],
+        F = ["","k","k","k","n","n","n","t","l","k","m","l","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
+  return I[Math.floor(c / 588)] + V[Math.floor(c % 588 / 28)] + F[c % 28]; });
+const skel = x => romanize(x).toLowerCase().replace(/[^a-z]/g, "").replace(/ch/g, "j").replace(/ng/g, "N").replace(/[kcq]/g, "g").replace(/t/g, "d").replace(/p/g, "b").replace(/r/g, "l").replace(/[aeiouwyh]/g, "").replace(/(.)\1+/g, "$1");
+const sameArtist = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) return false; if (x === y || x.includes(y) || y.includes(x)) return true;
+  /* Latin names may come in either order (Yerin Baek / Baek Yerin) */
+  const flips = t => { const w = String(t).trim().split(/\s+/); return w.length > 1 ? [t, [...w.slice(1), w[0]].join(" "), [w[w.length - 1], ...w.slice(0, -1)].join(" ")] : [t]; };
+  const ps = flips(a).map(skel), qs = flips(b).map(skel);
+  /* 이/리 surnames are written Lee/Yi/Rhee in Latin letters */
+  return ps.some(p => qs.some(q => p && q && [p, "l" + p].some(v => v === q || ("l" + q) === v || (v.length > 3 && q.length > 3 && (v.includes(q) || q.includes(v)))))); };
 const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전설의|우리가요|복면가왕|compilation|best of|베스트|hits|모음|playlist|karaoke|instrumental|remix/i;
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
   artTimer = setTimeout(pumpArt, 5000);
   const k = artKey(s), ta = norm(s.a), tt = norm(s.t), tag = `[앨범 커버] "${s.t} - ${s.a}"`;
   console.info(`${tag}: 찾는 중…`);
-  const sameA = n => { n = norm(n); return !!n && (n === ta || n.includes(ta) || ta.includes(n)); };
+  const sameA = n => sameArtist(n, s.a);
   const sameT = n => { n = norm(n); return !!n && (n === tt || (n.length > 2 && (n.includes(tt) || tt.includes(n)))); };
   const exactT = n => norm(n) === tt;
   /* score a candidate: right title and artist first, originals over live/compilation records, popular/older first */
   const score = c => (exactT(c.title) ? 40 : sameT(c.title) ? 20 : -999) + (sameA(c.artist) ? 30 : 0) + (NOT_ORIGINAL.test(c.album + " " + c.title) ? -45 : 0) + (c.various ? -15 : 0) + c.bonus;
-  const best = list => { const r = list.filter(c => score(c) > 0).sort((x, y) => score(y) - score(x)); return r[0] && score(r[0]) >= 40 ? r[0] : null; };
+  const best = list => { const r = list.filter(c => sameA(c.artist) && score(c) > 0).sort((x, y) => score(y) - score(x)); return r[0] && score(r[0]) >= 60 ? r[0] : null; };
   const fromDeezer = q => deezer(q).then(j => (j && Array.isArray(j.data) ? j.data : []).map((d, i) => ({src:"Deezer", title:d.title, artist:d.artist && d.artist.name, album:(d.album && d.album.title) || "", various:false,
     img:d.album && (d.album.cover_xl || d.album.cover_big) || "", url:/^https:\/\//.test(d.link || "") ? d.link : "", bonus:Math.max(0, 10 - i) }))).catch(() => []);
   const fromApple = (term, cc) => itunes(new URLSearchParams({term, entity:"song", country:cc, limit:"25"})).then(j => (Array.isArray(j.results) ? j.results : []).map(r => ({src:"Apple Music", title:r.trackName, artist:r.artistName, album:r.collectionName || "",
@@ -945,13 +958,13 @@ function pumpArt() {
     bonus:r.releaseDate ? Math.max(0, 8 - (new Date(r.releaseDate).getFullYear() - 2000) / 4) : 0 }))).catch(() => []);
   const steps = [() => fromDeezer(`artist:"${s.a}" track:"${s.t}"`), () => fromDeezer(`${s.t} ${s.a}`), () => fromDeezer(s.t),
     () => fromApple(`${s.t} ${s.a}`, "JP"), () => fromApple(s.a, "JP"), () => fromApple(`${s.t} ${s.a}`, "US")];
-  let n = 0;
-  const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; const h = best(list); return h && h.img ? h : run(i + 1); });
+  let n = 0; const all = [];
+  const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
   run(0).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))
     .then(hit => {
       let img = hit ? hit.img : "", url = hit ? hit.url : "", src = hit ? hit.src : "";
       if (!img && ytThumb(s.link)) { img = ytThumb(s.link); url = ""; src = "YouTube"; }
-      console.info(`${tag}: 후보 ${n}개, ${hit ? `찾음 → ${hit.src}${hit.title ? ` · ${hit.title} / ${hit.artist} · ${hit.album}` : ""}` : img ? "못 찾음 → 유튜브 썸네일 사용" : "못 찾음"}`);
+      console.info(`${tag}: 후보 ${n}개, ${hit ? `찾음 → ${hit.src}${hit.title ? ` · ${hit.title} / ${hit.artist} · ${hit.album}` : ""}` : (img ? "못 찾음 → 유튜브 썸네일 사용" : "못 찾음") + (all.length ? " · 후보 예: " + all.filter(c => sameT(c.title)).concat(all).slice(0, 4).map(c => `${c.title} / ${c.artist}`).join(", ") : "")}`);
       art[k] = img ? {img, url, src, ts:Date.now()} : {ts:Date.now()}; save(KA, art);
       paintArt(k);
     })
