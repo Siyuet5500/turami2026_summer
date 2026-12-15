@@ -901,13 +901,13 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v9", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v10", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const artQ = [], artBusy = new Set(); let artTimer = 0;
 /* the cover a song should show: one the admin set, one saved on the song, or none yet ("none" = keep the pattern) */
-const fixedArt = s => { let ov = ""; try { ov = CFG && CFG.covers && CFG.covers[s.id]; } catch (e) {} /* CFG is declared further down */ if (ov === "none") return "none"; if (ov) return ov; return s.art || ""; };
+const fixedArt = s => { let ov = ""; try { ov = CFG && CFG.covers && CFG.covers[s.id]; } catch (e) {} /* CFG is declared further down */ if (ov === "none") return "none"; if (ov) return ov; return s.cover || ""; };
 function wantArt(s) {
   const k = artKey(s), f = fixedArt(s);
   if (f === "none") return;
@@ -948,15 +948,21 @@ const NOT_ORIGINAL = /live|라이브|아카이브|archive|불후의|명곡|전�
    as on Melon, with the album cover as thumbnail: the most precise source. Searched once per song (100 a day free);
    the result is saved on the song in Firebase so no other visitor searches it again. */
 const YT_KEY = "AIzaSyCvuhN3GVmF_iReUFzVTM37ckjnG3ojgOE";
-const ytTopic = s => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"15", regionCode:"KR", relevanceLanguage:"ko", q:`${s.a} ${s.t}`, key:YT_KEY})}`)
+const ytSearch = q => fetch(`https://www.googleapis.com/youtube/v3/search?${new URLSearchParams({part:"snippet", type:"video", maxResults:"25", regionCode:"KR", relevanceLanguage:"ko", q, key:YT_KEY})}`)
   .then(r => r.ok ? r.json() : r.json().then(j => Promise.reject((j.error && j.error.message) || "HTTP " + r.status), () => Promise.reject("HTTP " + r.status)))
-  .then(j => { const tt = norm(s.t), items = Array.isArray(j.items) ? j.items : [];
-    const dec = x => { const d = document.createElement("textarea"); d.innerHTML = x; return d.value; };
-    const hit = items.find(it => { const sn = it.snippet || {}, m = dec(sn.channelTitle || "").match(/^(.+?)\s+-\s+Topic$/i); if (!m || !sameArtist(m[1], s.a)) return false;
-      const t = norm(dec(sn.title || "")); return t === tt || (tt.length > 1 && t.startsWith(tt)); });
-    const th = hit && hit.snippet.thumbnails; const url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
-    return {url:/^https:\/\/i\.ytimg\.com\//.test(url) ? url : "", n:items.length}; });
-const saveArt = (s, url) => { if (FS && s.id && !/^s\d+$/.test(s.id)) FS.updateDoc(FS.doc(FS.db, "songs", s.id), {art:url}).catch(() => {}); };
+  .then(j => Array.isArray(j.items) ? j.items : []);
+const decH = x => { const d = document.createElement("textarea"); d.innerHTML = x; return d.value; };
+/* 1) "<artist> - Topic" channel with the exact title  2) the same search worded the way Topic uploads describe
+   themselves ("Provided to YouTube by …"). Every channel/title seen is logged so a miss can be read. */
+const ytTopic = s => { const tt = norm(s.t), seen = [];
+  const pick = items => { items.forEach(it => seen.push(`${decH((it.snippet || {}).channelTitle || "")} · ${decH((it.snippet || {}).title || "")}`));
+    const hit = items.find(it => { const sn = it.snippet || {}, m = decH(sn.channelTitle || "").match(/^(.+?)\s*-\s*(?:topic|주제)$/i); if (!m || !sameArtist(m[1], s.a)) return false;
+      const t = norm(decH(sn.title || "")); return t === tt || (tt.length > 1 && t.startsWith(tt)); });
+    const th = hit && hit.snippet.thumbnails, url = th && ((th.high && th.high.url) || (th.medium && th.medium.url)) || "";
+    return /^https:\/\/i\.ytimg\.com\//.test(url) ? url : ""; };
+  return ytSearch(`${s.a} ${s.t} topic`).then(pick).then(u => u || ytSearch(`"${s.t}" ${s.a} "Provided to YouTube"`).then(pick))
+    .then(url => ({url, n:seen.length, seen})); };
+const saveArt = (s, url) => { if (FS && s.id && !/^s\d+$/.test(s.id)) FS.updateDoc(FS.doc(FS.db, "songs", s.id), {cover:url}).catch(e => console.warn("[앨범 커버] 저장 실패(Firestore 규칙 확인)", e && e.code)); };
 function pumpArt() {
   const s = artQ.shift(); if (!s) { artTimer = 0; return; }
   artTimer = setTimeout(pumpArt, 5000);
@@ -982,8 +988,8 @@ function pumpArt() {
   let n = 0; const all = [];
   const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
   /* YouTube first, once per song (a song already checked carries "art", even if empty) */
-  const yt = ONSITE && YT_KEY && FS && typeof s.art !== "string" ? ytTopic(s).then(r => { saveArt(s, r.url); s.art = r.url;
-      console.info(`${tag}: 유튜브 Topic 검색 결과 ${r.n}개, ${r.url ? "찾음" : "공식 음원 없음"}`);
+  const yt = ONSITE && YT_KEY && FS && typeof s.cover !== "string" ? ytTopic(s).then(r => { saveArt(s, r.url); s.cover = r.url;
+      console.info(`${tag}: 유튜브 검색 결과 ${r.n}개, ${r.url ? "공식 음원(Topic) 찾음" : "공식 음원 없음 · 본 채널/제목: " + r.seen.slice(0, 8).join(" | ")}`);
       return r.url ? {src:"YouTube", img:r.url, url:"", title:s.t, artist:s.a, album:"Topic"} : null; })
     .catch(e => { console.warn(`${tag}: 유튜브 검색 실패 — ${e}`); return null; }) : Promise.resolve(null);
   yt.then(h => h || run(0)).then(hit => hit ? hit : spotifyCover(s.link).then(img => img ? {src:"Spotify", img, url:s.link, title:"", artist:""} : null))

@@ -259,7 +259,7 @@ $("#mAdd").addEventListener("click", () => { C.members.push({name:"", part:"", t
 
 /* songs: the samples plus what this browser has pinned (the live site will list every visitor's) */
 let sFilter = "all", sShown = 30;
-const localSongs = () => { if (sRemote) return sRemote.map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", x.likes || 0, x.art]); try { const m = JSON.parse(localStorage.getItem("til.songs.v1")); return Array.isArray(m) ? m.filter(x => x && x.id).map(x => [x.id, x.t, x.a, x.n || "익명", "visitor"]) : []; } catch (e) { return []; } };
+const localSongs = () => { if (sRemote) return sRemote.map(x => [x.id, x.t, x.a, x.n || "익명", "visitor", x.likes || 0, x.cover]); try { const m = JSON.parse(localStorage.getItem("til.songs.v1")); return Array.isArray(m) ? m.filter(x => x && x.id).map(x => [x.id, x.t, x.a, x.n || "익명", "visitor"]) : []; } catch (e) { return []; } };
 function drawSongs() {
   const h = new Set(C.hidden), rm = new Set(C.removed), q = ($("#sQ").value || "").trim().toLowerCase();
   let L = ONSITE ? localSongs() : [...SONGS.map(x => [...x, "", "sample"]), ...localSongs()];
@@ -369,7 +369,16 @@ setSt("local", ONSITE ? "로그인 확인 중" : "이 브라우저에만 저장 
     } catch (e) { gateMsg("Firebase에 연결하지 못했어요.", true); $("#gS").hidden = false; return; }
     $("#gF").addEventListener("submit", async e => { e.preventDefault(); const m = $("#gM"); m.className = ""; m.textContent = "로그인 중…";
       try { await A.signInWithEmailAndPassword(auth, $("#gId").value.trim(), $("#gPw").value); $("#gPw").value = ""; m.textContent = ""; }
-      catch (er) { m.textContent = "이메일 또는 비밀번호가 맞지 않아요."; m.className = "gerr"; } });
+      catch (er) { const c = (er && er.code) || "", M = {
+          "auth/invalid-credential":"이메일 또는 비밀번호가 맞지 않아요. (turami2026-winter 프로젝트에 만든 계정인지 확인해 주세요)",
+          "auth/wrong-password":"비밀번호가 맞지 않아요.", "auth/user-not-found":"이 프로젝트에 없는 계정이에요. Firebase → Authentication → 사용자에서 계정을 만들어 주세요.",
+          "auth/invalid-email":"이메일 형식이 올바르지 않아요.",
+          "auth/operation-not-allowed":"이메일/비밀번호 로그인이 꺼져 있어요. Firebase → Authentication → 로그인 방법에서 사용 설정해 주세요.",
+          "auth/unauthorized-domain":"이 주소가 승인되지 않았어요. Authentication → 설정 → 승인된 도메인에 추가해 주세요.",
+          "auth/too-many-requests":"시도가 너무 많아 잠시 막혔어요. 몇 분 뒤 다시 해주세요.",
+          "auth/network-request-failed":"네트워크 연결을 확인해 주세요.",
+          "auth/configuration-not-found":"Firebase에서 Authentication이 아직 시작되지 않았어요. Authentication → 시작하기를 눌러 주세요." };
+        m.textContent = (M[c] || "로그인하지 못했어요.") + (c ? ` (${c})` : ""); m.className = "gerr"; console.warn("login", er); } });
     $("#logout").addEventListener("click", () => A.signOut(auth));
     A.onAuthStateChanged(auth, user => {
       if (user) { unlock(); $("#logout").hidden = false; $("#who").textContent = user.email || ""; applyRemote(); window.__loadSongs().catch(() => {}); }
