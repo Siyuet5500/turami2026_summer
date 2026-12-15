@@ -475,6 +475,9 @@ a{color:inherit}
 .share label{display:grid;gap:4px;font:600 11px/1 var(--disp);text-transform:uppercase;color:var(--dim)}
 .share input{font:500 16px/1.2 var(--disp);color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:8px 0;outline:none}
 .share input:focus{border-bottom-width:2px}
+.slim{margin:-10px 0 4px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font:500 12.5px/1.4 var(--text);color:var(--dim)}
+.slim i{font-style:normal;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.06);color:var(--ink);font-weight:600}
+.slim i.full{background:var(--ink);color:#fff}
 .share .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .share button{justify-self:start;margin-top:6px}
 /* cover picker */
@@ -539,6 +542,7 @@ a{color:inherit}
     <div class="lower">
       <form class="share" id="share" novalidate>
         <h3>곡 공유하기</h3>
+        <p class="slim" id="sLim" hidden></p>
         <div class="two">
           <label for="sT">곡 제목<input id="sT" maxlength="60" autocomplete="off" required></label>
           <label for="sA">아티스트<input id="sA" maxlength="40" autocomplete="off" required></label>
@@ -885,7 +889,7 @@ const SAMPLE = [
   {id:"s9", t:"Lover, You Should've Come Over", a:"Jeff Buckley", n:"eun", l:11}
 ];
 const KS = "til.songs.v1", KL = "til.likes.v1";
-let HIDDEN = new Set(), BANNED_X = [], SONG_LIMIT = 0;
+let HIDDEN = new Set(), REMOVED = new Set(), BANNED_X = [], SONG_LIMIT = 0;
 /* banned words: checked with spaces, dots and numbers stripped out, so "시 발" or "s.h.i.t" are caught too.
    The admin page can add more. Links and messenger handles are refused (ads). The live server must check
    the same list; anything checked only in the browser can be got round. */
@@ -912,7 +916,11 @@ document.addEventListener("click", e => { const a = e.target.closest("a,button")
 const pool = () => ONSITE ? REMOTE : [...SAMPLE, ...mine];
 const likesOf = s => ONSITE ? Math.max(0, s.likes || 0) : (s.l || 0) + (liked.has(s.id) ? 1 : 0);
 const isMine = id => ONSITE ? myIds.has(id) : mine.some(m => m.id === id);
-const myCount = () => ONSITE ? myIds.size : mine.length;
+/* songs the team deleted no longer count against the visitor's limit */
+const myCount = () => ONSITE ? [...myIds].filter(id => !REMOVED.has(id)).length : mine.length;
+const updLim = () => { const el = $("#sLim"); if (!el) return; el.hidden = !SONG_LIMIT; if (!SONG_LIMIT) return;
+  const left = Math.max(0, SONG_LIMIT - myCount());
+  el.innerHTML = `한 사람당 ${SONG_LIMIT}곡까지 공유할 수 있어요 <i class="${left ? "" : "full"}">${left ? `${left}곡 더 올릴 수 있어요` : "모두 공유했어요 · 공감으로 참여해 주세요"}</i>`; };
 function toggleLike(id) {
   const was = liked.has(id); was ? liked.delete(id) : liked.add(id); save(KL, [...liked]); if (!was) ga("song_like");
   if (ONSITE) { const r = REMOTE.find(x => x.id === id); if (r) r.likes = (r.likes || 0) + (was ? -1 : 1);
@@ -1244,11 +1252,11 @@ $("#share").addEventListener("submit", e => {
     const form = e.target; msg.textContent = "공유하는 중…";
     const doc = {t, a, n, link:l, likes:1, ts:Date.now()}; if (pickCover && COVER_OK.test(pickCover)) doc.cover = pickCover;
     FS.addDoc(FS.collection(FS.db, "songs"), doc).then(ref => {
-      myIds.add(ref.id); save("til.mine.v1", [...myIds]); liked.add(ref.id); save(KL, [...liked]); lastMine = ref.id;
+      myIds.add(ref.id); save("til.mine.v1", [...myIds]); updLim(); liked.add(ref.id); save(KL, [...liked]); lastMine = ref.id;
       msg.textContent = `“${t}” 공유했어요.`; form.reset(); pickReset(); render(); ga("song_share", {cover:doc.cover ? "picked" : "auto"}); if (window.__countSongs) window.__countSongs(); }).catch(err => { console.warn("w27_songs add failed", err); msg.textContent = `공유하지 못했어요. 잠시 후 다시 시도해 주세요.${err && err.code ? ` (${err.code})` : ""}`; });
     return;
   }
-  const s = {id:"u" + Date.now().toString(36), t, a, n, l:0, link:l, ts:Date.now(), ...(pickCover && COVER_OK.test(pickCover) ? {cover:pickCover} : {})}; mine.push(s); liked.add(s.id); lastMine = s.id;
+  const s = {id:"u" + Date.now().toString(36), t, a, n, l:0, link:l, ts:Date.now(), ...(pickCover && COVER_OK.test(pickCover) ? {cover:pickCover} : {})}; mine.push(s); liked.add(s.id); lastMine = s.id; updLim();
   save(KS, mine); save(KL, [...liked]); render();
   msg.textContent = `“${t}” 공유했어요.`; e.target.reset(); pickReset();
 });
@@ -1870,7 +1878,8 @@ function applyCfg(c) {
   $("#luSoon").textContent = teams.length ? "공연 순서와 멤버예요. 바뀌면 여기에 바로 반영돼요." : mem.length ? "지금까지 확정된 멤버예요. 곡은 곧 올라와요." : "셋리스트와 멤버는 확정되는 대로 여기에 올라와요.";
   /* hidden songs */
   HIDDEN = new Set([...(Array.isArray(c.hidden) ? c.hidden : []), ...(Array.isArray(c.removed) ? c.removed : [])]);
-  SONG_LIMIT = Math.max(0, Math.min(50, +c.songLimit || 0));
+  REMOVED = new Set(Array.isArray(c.removed) ? c.removed : []);
+  SONG_LIMIT = Math.max(0, Math.min(50, +c.songLimit || 0)); updLim();
   BANNED_X = Array.isArray(c.banned) ? c.banned.filter(w => typeof w === "string" && w.trim()).map(w => w.trim()) : [];
   mine = mine.filter(s => !(c.removed || []).includes(s.id)); render();
   tickDates(); setCal(); if (typeof applyLive === "function") applyLive(); if (window.__fxRefresh) window.__fxRefresh();
