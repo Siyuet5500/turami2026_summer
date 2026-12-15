@@ -901,7 +901,7 @@ const cover = s => { const h = hashN(s.t + s.a); const x = 20 + h % 60, y = 15 +
    Only the link the visitor typed is shown on a card; covers found by search carry no store link.
    On the live site do this once on the server when a song is pinned, and store the URL with the song.
    This preview cannot reach outside hosts, so here every card keeps its generated cover. */
-const KA = "til.art.v7", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
+const KA = "til.art.v8", ART_TTL = 7 * 864e5, MISS_TTL = 30 * 6e4; /* a miss is retried after half an hour */
 let art = load(KA, {}); if (!art || typeof art !== "object") art = {};
 const artKey = s => (s.t + "|" + s.a).toLowerCase().replace(/\s+/g, " ").trim();
 const norm = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -956,7 +956,10 @@ function pumpArt() {
     various:/various/i.test(r.collectionArtistName || ""), img:/^https:\/\//.test(r.artworkUrl100 || "") ? r.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb.") : "",
     url:/^https:\/\//.test(r.trackViewUrl || "") ? r.trackViewUrl.replace(/^https:\/\/(music|itunes)\.apple\.com\/[a-z]{2}\//, "https://music.apple.com/kr/").replace(/[?&]uo=\d+/, "") : "",
     bonus:r.releaseDate ? Math.max(0, 8 - (new Date(r.releaseDate).getFullYear() - 2000) / 4) : 0 }))).catch(() => []);
-  const steps = [() => fromDeezer(`artist:"${s.a}" track:"${s.t}"`), () => fromDeezer(`${s.t} ${s.a}`), () => fromDeezer(s.t),
+  /* foreign services list Korean artists in Latin letters (잔나비 → JANNABI): also search with the romanised name */
+  const ra = /[\uAC00-\uD7A3]/.test(s.a) ? romanize(s.a) : "";
+  const steps = [() => fromDeezer(`artist:"${s.a}" track:"${s.t}"`), () => fromDeezer(`${s.t} ${s.a}`),
+    ...(ra ? [() => fromDeezer(`artist:"${ra}" track:"${s.t}"`), () => fromDeezer(`${s.t} ${ra}`)] : []), () => fromDeezer(s.t),
     () => fromApple(`${s.t} ${s.a}`, "JP"), () => fromApple(s.a, "JP"), () => fromApple(`${s.t} ${s.a}`, "US")];
   let n = 0; const all = [];
   const run = i => i >= steps.length ? Promise.resolve(null) : steps[i]().then(list => { n += list.length; all.push(...list); const h = best(list); return h && h.img ? h : run(i + 1); });
