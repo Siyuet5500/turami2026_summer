@@ -243,11 +243,6 @@ a{color:inherit}
           </svg>
           <span class="mtag">약도 · 실제 축척과 달라요</span>
         </div>
-        <ol class="route" aria-label="오시는 길">
-          <li><span>01</span><b>상수역</b><small>6호선 1번 출구</small></li>
-          <li class="walk"><span>02</span><b>도보 5분</b><small>독막로15길 방향</small></li>
-          <li><span>03</span><b>베짱이홀</b><small>NJ빌딩 B1</small></li>
-        </ol>
         <div class="wb"><a class="btn" href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EB%A7%88%ED%8F%AC%EA%B5%AC%20%EB%8F%85%EB%A7%89%EB%A1%9C15%EA%B8%B8%203-12">네이버 지도 길찾기</a><button class="btn" type="button" id="copyAddr">주소 복사</button></div>
       </div>
       <div class="side">
@@ -312,7 +307,7 @@ a{color:inherit}
     <canvas id="v3d" aria-hidden="true"></canvas>
     <div class="vtop vm"><p><b>/05 The venue</b><br><span class="ko">스크롤하면 공연장으로 들어가요</span></p></div>
     <div id="tags"></div>
-    <div class="vcap vm"><h2 id="vH">Take the stairs down.</h2><p id="vP">뚜라미는 홍익대학교 창작곡 밴드 동아리예요. 이 무대의 모든 곡은 우리가 직접 썼어요.</p><a class="btn vcta" id="vCta" href="#loud" hidden>내 곡 공유하러 가기</a></div>
+    <div class="vcap vm"><h2 id="vH">Take the stairs down.</h2><p id="vP">뚜라미는 홍익대학교 창작곡 밴드 동아리예요.</p><a class="btn vcta" id="vCta" href="#loud" hidden>내 곡 공유하러 가기</a></div>
     <div class="vnav vm" id="vNav"></div>
     <div class="vfl" id="vFl"></div>
     <div class="ring" id="ring" aria-live="polite">
@@ -339,14 +334,11 @@ a{color:inherit}
 .mtag{position:absolute;right:10px;bottom:9px;font:500 10px/1 var(--text);color:rgba(255,255,255,.4)}
 .way.has-map .sch,.way.has-map .mtag{display:none}
 .tpin{position:relative;width:0;height:0;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif}
-.tpin .sh{position:absolute;left:-9px;top:-4px;width:18px;height:8px;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(2px)}
-.tpin .pulse{position:absolute;left:-16px;top:-8px;width:32px;height:16px;border-radius:50%;border:2px solid rgba(47,107,255,.7);animation:tpin 2.4s ease-out infinite}
-@keyframes tpin{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
-.tpin svg{position:absolute;left:-17px;top:-44px;width:34px;height:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
-.tpin .lb{position:absolute;left:24px;top:-42px;display:grid;gap:3px;padding:7px 11px 8px;border-radius:9px;background:#fff;color:#0c0f0f;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}
-.tpin .lb::before{content:"";position:absolute;left:-5px;top:12px;width:10px;height:10px;background:#fff;transform:rotate(45deg);box-shadow:-1px 1px 0 rgba(0,0,0,.05)}
-.tpin .lb b{position:relative;font:700 13.5px/1 inherit;letter-spacing:-.02em}
-.tpin .lb small{position:relative;font:500 10.5px/1 inherit;color:#6b7070;letter-spacing:-.01em}
+.tpin .pt{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#2f6bff;box-shadow:0 0 0 3px #fff,0 2px 8px rgba(0,0,0,.35)}
+.tpin .pulse{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:rgba(47,107,255,.28);animation:tpin 2.4s ease-out infinite}
+@keyframes tpin{from{transform:scale(.25);opacity:1}to{transform:scale(1.15);opacity:0}}
+.tpin .lb{position:absolute;left:0;bottom:20px;transform:translateX(-50%);display:block;padding:10px 18px 11px;border-radius:14px;background:linear-gradient(135deg,#3d78ff,#1f4fe0);color:#fff;white-space:nowrap;font:800 15px/1 Pretendard,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.03em;box-shadow:0 10px 24px rgba(31,79,224,.38),0 2px 6px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.25)}
+.tpin .lb::after{content:"";position:absolute;left:50%;bottom:-5px;width:12px;height:12px;margin-left:-6px;border-radius:0 0 3px 0;background:#2b5fee;transform:rotate(45deg)}
 .route{list-style:none;margin:0;padding:0 clamp(6px,.8vw,12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .route li{position:relative;display:flex;flex-direction:column;gap:5px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
 .route li::before{content:"";position:absolute;left:0;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff}
@@ -601,7 +593,7 @@ a{color:inherit}
   <div class="links">
     <div><a href="#home">Home</a><a href="#ticket">Information</a><a href="#tickets">Tickets</a><a href="#lineup">Line-up</a><a href="#about">The venue</a></div>
     <div><a href="https://www.youtube.com/@hongik_TURAMI">YouTube</a><a href="https://www.instagram.com/turami_hongik/">Instagram</a><a href="https://www.instagram.com/tugetherami/">Instagram, activity</a></div>
-    <div><a href="https://youtube.com/playlist?list=PLefGzk5NdwqvgyBtjJUl_FDFeBJc-KuJL">Autumn 2025 replay</a></div>
+    <div><a href="https://youtube.com/playlist?list=PLcf6e3tHPzTI&amp;si=dZmg32K_awKPHuLy">Spring 2026 replay</a></div>
     <div><a href="#home">Back to top</a></div>
   </div>
   <div class="wm gl" aria-label="TURAMI">TURAMI</div>
@@ -1276,7 +1268,7 @@ const WALL = [
 ];
 const TITLE = WALL[WALL.length - 1];
 const CH = [
-  {at:0, k:"Enter", h:"Take the stairs down.", p:"뚜라미는 홍익대학교 창작곡 밴드 동아리예요. 이 무대의 모든 곡은 우리가 직접 썼어요."},
+  {at:0, k:"Enter", h:"Take the stairs down.", p:"뚜라미는 홍익대학교 창작곡 밴드 동아리예요."},
   {at:.07, k:"Descend", h:"Orange, all the way down.", p:"베짱이홀은 NJ빌딩 지하 1층에 있어요. 6호선 상수역 1번 출구에서 걸어서 5분 정도예요."},
   {at:.27, k:"The corridor", h:"One door, on your right.", p:"왼쪽은 막혀 있어요. 오른쪽 복도를 따라가다 끝에서 돌아서면, 객석을 따라 올라가는 계단이 있어요."},
   {at:.6, k:"The room", h:"Find a bench. Or don't.", p:"계단식 벤치와 가운데 통로, 앞쪽엔 평평한 바닥. 자유석이고, 오후 5시 30분부터 입장해요."},
@@ -1777,7 +1769,7 @@ if (NAVER_MAP_KEY && !window.claude) {
     const map = new naver.maps.Map("naverMap", {center:pos, zoom:16, scrollWheel:false, zoomControl:false, mapDataControl:false, scaleControl:false, logoControlOptions:{position:naver.maps.Position.BOTTOM_LEFT}});
     const fail = setTimeout(() => { console.warn("NAVER Maps: 지도 타일을 받지 못했어요. 약도로 대신 보여줘요."); $("#way").classList.remove("has-map"); }, 8000);
     naver.maps.Event.once(map, "tilesloaded", () => { clearTimeout(fail); console.info("NAVER Maps: 지도 표시 완료"); });
-    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><span class="pulse"></span><span class="sh"></span><svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43C17 43 2 27.5 2 16.5A15 15 0 0 1 32 16.5C32 27.5 17 43 17 43Z" fill="#0c0f0f"/><circle cx="17" cy="16.5" r="7.5" fill="#2f6bff"/><circle cx="17" cy="16.5" r="3" fill="#fff"/></svg><span class="lb"><b>베짱이홀</b><small>NJ빌딩 지하 1층</small></span></div>', anchor:new naver.maps.Point(0, 0)}});
+    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><span class="pulse"></span><span class="pt"></span><span class="lb">베짱이홀</span></div>', anchor:new naver.maps.Point(0, 0)}});
   } catch (e) { console.warn("NAVER Maps: 지도 생성 실패", e); $("#way").classList.remove("has-map"); } };
   ns.onload = () => { if (window.naver && naver.maps) draw(VENUE_LL[0], VENUE_LL[1]); else console.warn("NAVER Maps: 스크립트는 받았지만 naver.maps가 없어요."); };
   ns.onerror = () => console.warn("NAVER Maps: 지도 스크립트를 불러오지 못했어요(광고 차단·네트워크).");
