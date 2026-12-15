@@ -246,7 +246,7 @@ a{color:inherit}
         <ol class="route" aria-label="오시는 길">
           <li><span>01</span><b>상수역</b><small>6호선 1번 출구</small></li>
           <li class="walk"><span>02</span><b>도보 5분</b><small>독막로15길 방향</small></li>
-          <li><span>03</span><b>베짱이홀</b><small>NJ빌딩 B1 · 주황색 계단</small></li>
+          <li><span>03</span><b>베짱이홀</b><small>NJ빌딩 B1</small></li>
         </ol>
         <div class="wb"><a class="btn" href="https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EB%A7%88%ED%8F%AC%EA%B5%AC%20%EB%8F%85%EB%A7%89%EB%A1%9C15%EA%B8%B8%203-12">네이버 지도 길찾기</a><button class="btn" type="button" id="copyAddr">주소 복사</button></div>
       </div>
@@ -256,7 +256,7 @@ a{color:inherit}
           <div class="tr"><dt>날짜</dt><dd><span id="iDate">2027년 1월 23일 (토)</span></dd></div>
           <div class="tr"><dt>시간</dt><dd id="iTime">오후 6시 시작</dd></div>
           <div class="tr"><dt>장소</dt><dd>베짱이홀<small>서울 마포구 독막로15길 3-12 NJ빌딩 B1</small></dd></div>
-          <div class="tr"><dt>오시는 길</dt><dd>6호선 상수역 1번 출구<small>도보 약 5분 · 주황색 계단으로 내려와요</small></dd></div>
+          <div class="tr"><dt>오시는 길</dt><dd>6호선 상수역 1번 출구<small>도보 약 5분</small></dd></div>
           <div class="tr"><dt>주차</dt><dd>주차 불가<small>대중교통을 이용해 주세요.</small></dd></div>
         </dl>
       </div>
@@ -339,14 +339,14 @@ a{color:inherit}
 .mtag{position:absolute;right:10px;bottom:9px;font:500 10px/1 var(--text);color:rgba(255,255,255,.4)}
 .way.has-map .sch,.way.has-map .mtag{display:none}
 .tpin{position:relative;width:0;height:0;font-family:Pretendard,"Apple SD Gothic Neo",sans-serif}
-.tpin .dot{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#2f6bff;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.35)}
-.tpin .halo{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:rgba(47,107,255,.25);animation:tpin 2.2s ease-out infinite}
-@keyframes tpin{from{transform:scale(.3);opacity:1}to{transform:scale(1.2);opacity:0}}
-.tpin .stem{position:absolute;left:-1px;bottom:9px;width:2px;height:16px;background:#0c0f0f;border-radius:1px}
-.tpin .ptag{position:absolute;left:0;bottom:25px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:#0c0f0f;color:#fff;white-space:nowrap;box-shadow:0 8px 22px rgba(0,0,0,.28)}
-.tpin .ptag i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2f6bff;font:700 10px/1 "Inter Tight",sans-serif;font-style:normal;letter-spacing:-.02em;color:#fff}
-.tpin .ptag b{font:700 13px/1 inherit;letter-spacing:-.02em}
-.tpin .tag small{font:500 11px/1 inherit;color:rgba(255,255,255,.6)}
+.tpin .sh{position:absolute;left:-9px;top:-4px;width:18px;height:8px;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(2px)}
+.tpin .pulse{position:absolute;left:-16px;top:-8px;width:32px;height:16px;border-radius:50%;border:2px solid rgba(47,107,255,.7);animation:tpin 2.4s ease-out infinite}
+@keyframes tpin{from{transform:scale(.4);opacity:1}to{transform:scale(1.6);opacity:0}}
+.tpin svg{position:absolute;left:-17px;top:-44px;width:34px;height:44px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.tpin .lb{position:absolute;left:24px;top:-42px;display:grid;gap:3px;padding:7px 11px 8px;border-radius:9px;background:#fff;color:#0c0f0f;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06)}
+.tpin .lb::before{content:"";position:absolute;left:-5px;top:12px;width:10px;height:10px;background:#fff;transform:rotate(45deg);box-shadow:-1px 1px 0 rgba(0,0,0,.05)}
+.tpin .lb b{position:relative;font:700 13.5px/1 inherit;letter-spacing:-.02em}
+.tpin .lb small{position:relative;font:500 10.5px/1 inherit;color:#6b7070;letter-spacing:-.01em}
 .route{list-style:none;margin:0;padding:0 clamp(6px,.8vw,12px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .route li{position:relative;display:flex;flex-direction:column;gap:5px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
 .route li::before{content:"";position:absolute;left:0;top:-4px;width:7px;height:7px;border-radius:50%;background:#fff}
@@ -699,7 +699,7 @@ body{text-rendering:optimizeLegibility;font-kerning:normal;word-break:keep-all}
 .side .tr dt{color:rgba(255,255,255,.5);font:500 13px/1.35 var(--text)}
 .side .tr dd{margin:0;text-align:left;color:#fff}
 .side .tr dd small{display:block;margin:4px 0 0;max-width:none;font:500 13px/1.45 var(--text);color:rgba(255,255,255,.55)}
-@media (min-width:701px){.side .tr{padding:21px 0}.tab{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:clamp(24px,4vw,64px)}.tab .way{grid-column:1;margin-right:0}.tab .side{grid-column:2}.tab .mapz{aspect-ratio:4/3}}
+@media (min-width:701px){.side .tr{padding:21px 0}.tab{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:clamp(24px,4vw,64px)}.tab .way{grid-column:1;margin-right:0}.tab .side{grid-column:2}.tab .mapz{aspect-ratio:16/10}}
 /* ---- tickets ---- */
 .tks{padding:clamp(40px,6vw,96px) max(5vw,16px) clamp(64px,9vw,140px)}
 .tkh{margin:0 0 clamp(28px,4vw,56px);font:600 clamp(44px,7vw,120px)/.9 var(--disp);letter-spacing:-.05em}
@@ -1138,7 +1138,10 @@ function renderAll(full, rankOf) {
   const q = $("#allQ").value.trim().toLowerCase();
   let L = q ? full.filter(s => (s.t + " " + s.a + " " + (s.n || "")).toLowerCase().includes(q)) : full.slice();
   if (allSort === "new") L.sort((a, b) => (b.ts || 0) - (a.ts || 0) || rankOf.get(a.id) - rankOf.get(b.id));
-  $("#allN").textContent = ONSITE && window.__songTotal ? Math.max(window.__songTotal, full.length) : full.length;
+  /* the server count includes songs the team hid or deleted: once every song is loaded count what is shown,
+     before that take the hidden/deleted ones off the server count */
+  const tot = window.__songTotal || 0, allIn = !ONSITE || !tot || REMOTE.length >= tot;
+  $("#allN").textContent = allIn ? full.length : Math.max(full.length, tot - HIDDEN.size);
   $("#allL").innerHTML = L.slice(0, allShown).map(s => `<li class="${isMine(s.id) ? "me" : ""}" data-id="${esc(s.id)}" data-k="${esc(artKey(s))}"><span>${String(rankOf.get(s.id) + 1).padStart(2, "0")}</span><i class="th" style="${thumbOf(s)}"></i><span class="ta"><b>${esc(s.t)}</b><em>${esc(s.a)}</em></span><small>@${esc(s.n || "익명")}</small><button class="like" type="button" aria-pressed="${liked.has(s.id)}" aria-label="공감: ${esc(s.t)}">♥ ${s.likes}</button></li>`).join("");
   L.slice(0, allShown).forEach(s => { const k = artKey(s); if (fixedArt(s) || !(art[k] && art[k].img)) wantArt(s); });
   $("#allMore").hidden = L.length <= allShown && (!ONSITE || q || window.__allIn !== false);
@@ -1774,7 +1777,7 @@ if (NAVER_MAP_KEY && !window.claude) {
     const map = new naver.maps.Map("naverMap", {center:pos, zoom:16, scrollWheel:false, zoomControl:false, mapDataControl:false, scaleControl:false, logoControlOptions:{position:naver.maps.Position.BOTTOM_LEFT}});
     const fail = setTimeout(() => { console.warn("NAVER Maps: 지도 타일을 받지 못했어요. 약도로 대신 보여줘요."); $("#way").classList.remove("has-map"); }, 8000);
     naver.maps.Event.once(map, "tilesloaded", () => { clearTimeout(fail); console.info("NAVER Maps: 지도 표시 완료"); });
-    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><span class="halo"></span><span class="stem"></span><span class="dot"></span><span class="ptag"><i>B1</i><b>베짱이홀</b></span></div>', anchor:new naver.maps.Point(0, 0)}});
+    new naver.maps.Marker({position:pos, map, title:"베짱이홀", icon:{content:'<div class="tpin"><span class="pulse"></span><span class="sh"></span><svg viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43C17 43 2 27.5 2 16.5A15 15 0 0 1 32 16.5C32 27.5 17 43 17 43Z" fill="#0c0f0f"/><circle cx="17" cy="16.5" r="7.5" fill="#2f6bff"/><circle cx="17" cy="16.5" r="3" fill="#fff"/></svg><span class="lb"><b>베짱이홀</b><small>NJ빌딩 지하 1층</small></span></div>', anchor:new naver.maps.Point(0, 0)}});
   } catch (e) { console.warn("NAVER Maps: 지도 생성 실패", e); $("#way").classList.remove("has-map"); } };
   ns.onload = () => { if (window.naver && naver.maps) draw(VENUE_LL[0], VENUE_LL[1]); else console.warn("NAVER Maps: 스크립트는 받았지만 naver.maps가 없어요."); };
   ns.onerror = () => console.warn("NAVER Maps: 지도 스크립트를 불러오지 못했어요(광고 차단·네트워크).");
